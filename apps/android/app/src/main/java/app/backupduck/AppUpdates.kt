@@ -140,7 +140,7 @@ internal object AppUpdates {
         return website.getOrThrow()
     }
     fun latest(context: Context): AppRelease? =
-        latest(context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode)
+        latest(context.packageManager.getPackageInfo(context.packageName, 0).versionCodeCompat())
     fun verify(context: Context, file: File, release: AppRelease) {
         check(file.length() == release.size)
         val digest = MessageDigest.getInstance("SHA-256")
@@ -148,13 +148,14 @@ internal object AppUpdates {
             val n = input.read(bytes); if (n < 0) break; digest.update(bytes, 0, n)
         } }
         check(digest.digest().joinToString("") { "%02x".format(it) } == release.sha256)
-        val flags = PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+        @Suppress("DEPRECATION")
+        val flags = (if (android.os.Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else 0) or PackageManager.GET_SIGNATURES
         val candidate = context.packageManager.getPackageArchiveInfo(file.path, flags) ?: error("Invalid APK")
         val current = context.packageManager.getPackageInfo(context.packageName, flags)
-        check(candidate.packageName == context.packageName && candidate.longVersionCode == release.build && candidate.longVersionCode > current.longVersionCode)
+        check(candidate.packageName == context.packageName && candidate.versionCodeCompat() == release.build && candidate.versionCodeCompat() > current.versionCodeCompat())
         @Suppress("DEPRECATION")
         fun certificates(info: android.content.pm.PackageInfo): Set<String> {
-            val signers = info.signingInfo?.apkContentsSigners ?: info.signatures
+            val signers = (if (android.os.Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else null) ?: info.signatures
             check(!signers.isNullOrEmpty()) { "Missing APK signing certificates" }
             return signers.map { it.toCharsString() }.toSet()
         }

@@ -47,7 +47,7 @@ import SwiftUI
       case .settings: AnyView(IOSSettings(model: model))
       }
     }
-    .onChange(of: model.pairing?.receiverID, initial: true) { _, receiver in library.backupReceiver = receiver }
+    .onChangeCompat(of: model.pairing?.receiverID, initial: true) { _, receiver in library.backupReceiver = receiver }
   }
   var body: some Scene {
     WindowGroup {
@@ -61,7 +61,7 @@ import SwiftUI
         case .some(false): tabs.modifier(IOSFirstRunNotificationInvitation(progress: firstRun, model: model))
         case .none:
           if let message = model.message {
-            ContentUnavailableView {
+            ContentUnavailableCompat {
               Label("settings_open_failed", systemImage: "exclamationmark.triangle")
             } description: {
               Text(message)
@@ -75,7 +75,7 @@ import SwiftUI
           }
         }
       }
-        .onChange(of: model.ready, initial: true) { _, ready in
+        .onChangeCompat(of: model.ready, initial: true) { _, ready in
           if ready { firstRun.resolve(legacyDone: firstRunDone, paired: model.pairing != nil) }
           if ready {
             model.deferredPhotoAccess = firstRun.record?.completed == true
@@ -86,7 +86,7 @@ import SwiftUI
           consumeNotification()
           consumeActivityLink()
         }
-        .onChange(of: notifier.route, initial: true) { _, _ in consumeNotification() }
+        .onChangeCompat(of: notifier.route, initial: true) { _, _ in consumeNotification() }
         .onOpenURL { url in
           guard url.scheme == "backupduck", url.host == "backup",
             let receiver = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "receiver" })?.value else { return }
@@ -99,11 +99,11 @@ import SwiftUI
           BackupLiveActivity.shared.start(model)
         }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = shouldKeepScreenAwake }
-        .onChange(of: shouldKeepScreenAwake) { _, awake in
+        .onChangeCompat(of: shouldKeepScreenAwake) { _, awake in
           UIApplication.shared.isIdleTimerDisabled = awake
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
-        .onChange(of: scenePhase) { _, phase in
+        .onChangeCompat(of: scenePhase) { _, phase in
           if phase == .active {
             BackgroundTransfer.shared.enteredForeground()
             if needsFirstRun == false { Task { await library.open() } }

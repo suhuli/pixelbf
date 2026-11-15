@@ -132,7 +132,7 @@ class ReceiverHelpActivity : BackupDuckActivity() {
     }
 
     private fun article(topic: ReceiverHelpTopic, body: LinearLayout) {
-        body.addView(lookText(getString(topic.title), M.style.TextAppearance_Material3_HeadlineSmall).apply { isAccessibilityHeading = true },
+        body.addView(lookText(getString(topic.title), M.style.TextAppearance_Material3_HeadlineSmall).apply { headingCompat = true },
             LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = token(R.dimen.duck_space_large) })
         topic.paragraphs.forEach { text ->
             body.addView(lookText(getString(text), M.style.TextAppearance_Material3_BodyLarge),

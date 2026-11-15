@@ -75,6 +75,11 @@ internal object MediaDates {
      */
     fun stampPending(context: Context, uri: Uri, captured: Long?) {
         if (captured == null) return
+        if (GalleryCompat.legacy) {
+            // Best effort on Android 8.1/9; see GalleryCompat.stampModified.
+            GalleryCompat.path(context, uri)?.let { GalleryCompat.stampModified(it, captured) }
+            return
+        }
         checkNotNull(context.contentResolver.openFileDescriptor(uri, "rw")).use { descriptor ->
             if (!File("/proc/self/fd/${descriptor.fd}").setLastModified(captured)) {
                 // Newer MediaProvider/FUSE implementations may reject the

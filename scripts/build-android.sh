@@ -5,7 +5,7 @@ cargo fetch --locked
 : "${ANDROID_HOME:=$HOME/Library/Android/sdk}"
 : "${ANDROID_NDK_HOME:=$ANDROID_HOME/ndk/27.1.12297006}"
 case "$(uname -s)" in Darwin) host=darwin-x86_64;; Linux) host=linux-x86_64;; *) echo 'Use macOS or Linux to build Android.' >&2; exit 1;; esac
-compiler="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$host/bin/aarch64-linux-android29-clang"
+compiler="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$host/bin/aarch64-linux-android27-clang"
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$compiler"
 export CC_aarch64_linux_android="$compiler"
 export AR_aarch64_linux_android="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$host/bin/llvm-ar"

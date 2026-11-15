@@ -55,8 +55,10 @@ internal object GalleryPreview {
             if(uri?.scheme!="content"||uri.authority!="media")return null
             signal.throwIfCanceled()
             return runCatching {
-                resolver.query(uri,arrayOf(MediaStore.MediaColumns.MIME_TYPE,MediaStore.MediaColumns.IS_PENDING,MediaStore.MediaColumns.SIZE),null,null,null,signal)?.use { c ->
-                    if(!c.moveToFirst()||c.getInt(1)!=0||(!c.isNull(2)&&c.getLong(2)<=0))return@use null
+                resolver.query(uri,arrayOf(MediaStore.MediaColumns.MIME_TYPE,if(GalleryCompat.legacy)GalleryCompat.DATA else MediaStore.MediaColumns.IS_PENDING,MediaStore.MediaColumns.SIZE),null,null,null,signal)?.use { c ->
+                    if(!c.moveToFirst())return@use null
+                    if(GalleryCompat.legacy){ if(GalleryCompat.isPendingPath(c.getString(1))||!java.io.File(c.getString(1) ?: return@use null).isFile)return@use null }
+                    else if(c.getInt(1)!=0||(!c.isNull(2)&&c.getLong(2)<=0))return@use null
                     val mime=c.getString(0) ?: resolver.getType(uri) ?: if(item.kind=="video")"video/mp4" else "image/jpeg"
                     if(!mime.startsWith("image/")&&!mime.startsWith("video/"))return@use null
                     val duration=if(mime.startsWith("video/"))indexedVideoDuration(context,uri,signal) else null
@@ -70,15 +72,17 @@ internal object GalleryPreview {
         // Only exact legacy names in our own delivery folder; no broad filename
         // matching that might mistake a user's unrelated media for this asset.
         val collection=if(item.kind=="video")MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-        val uri=resolver.query(collection,arrayOf(MediaStore.MediaColumns._ID),
+        val uri=(if(GalleryCompat.legacy)resolver.query(collection,arrayOf(MediaStore.MediaColumns._ID),"${GalleryCompat.DATA} LIKE ?",
+            arrayOf(GalleryCompat.dir.path+"/BD_${item.id}.%"),null,signal)
+        else resolver.query(collection,arrayOf(MediaStore.MediaColumns._ID),
             "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ? AND ${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.IS_PENDING}=0",
-            arrayOf("BD_${item.id}.%","DCIM/BackupDuck/"),null,signal)?.use {c ->if(c.moveToFirst())ContentUris.withAppendedId(collection,c.getLong(0)) else null}
+            arrayOf("BD_${item.id}.%","DCIM/BackupDuck/"),null,signal))?.use {c ->if(c.moveToFirst())ContentUris.withAppendedId(collection,c.getLong(0)) else null}
         return read(uri)?.let { remember(item, it) }
     }
     fun decode(context:Context,copy:GalleryPreviewCopy,target:Size,signal:CancellationSignal):Bitmap {
         signal.throwIfCanceled()
         try {
-            if (target.width <= 640 && target.height <= 640) {
+            if (android.os.Build.VERSION.SDK_INT >= 29 && target.width <= 640 && target.height <= 640) {
                 try {
                     return withPermit(thumbnailPermits, signal) {
                         context.contentResolver.loadThumbnail(copy.uri, target, signal).also { signal.throwIfCanceled() }
@@ -87,14 +91,27 @@ internal object GalleryPreview {
                 catch (_: Exception) { signal.throwIfCanceled(); unreadable(copy.uri) }
             }
             return withPermit(originalPermits, signal) {
-                val result = if(copy.mime.startsWith("image/")) {
+                val result = if(copy.mime.startsWith("image/") && android.os.Build.VERSION.SDK_INT < 28) {
+                    // Android 8.1: BitmapFactory with power-of-two sampling and manual EXIF orientation.
+                    val resolver=context.contentResolver
+                    val bounds=android.graphics.BitmapFactory.Options().apply{inJustDecodeBounds=true}
+                    checkNotNull(resolver.openInputStream(copy.uri)).use{android.graphics.BitmapFactory.decodeStream(it,null,bounds)}
+                    check(bounds.outWidth>0&&bounds.outHeight>0)
+                    var sample=1
+                    while(bounds.outWidth/(sample*2)>=target.width&&bounds.outHeight/(sample*2)>=target.height)sample*=2
+                    val raw=checkNotNull(checkNotNull(resolver.openInputStream(copy.uri)).use{android.graphics.BitmapFactory.decodeStream(it,null,android.graphics.BitmapFactory.Options().apply{inSampleSize=sample})})
+                    val exif=runCatching{checkNotNull(resolver.openInputStream(copy.uri)).use{androidx.exifinterface.media.ExifInterface(it)}}.getOrNull()
+                    val matrix=android.graphics.Matrix()
+                    if(exif!=null){ if(exif.isFlipped)matrix.postScale(-1f,1f); if(exif.rotationDegrees!=0)matrix.postRotate(exif.rotationDegrees.toFloat()) }
+                    if(matrix.isIdentity)raw else Bitmap.createBitmap(raw,0,0,raw.width,raw.height,matrix,true).also{if(it!==raw)raw.recycle()}
+                } else if(copy.mime.startsWith("image/")) {
                     ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver,copy.uri)) {decoder,info,_->
                         val fraction=min(1.0,max(target.width.toDouble()/info.size.width,target.height.toDouble()/info.size.height))
                         decoder.setTargetSize((info.size.width*fraction).toInt().coerceAtLeast(1),(info.size.height*fraction).toInt().coerceAtLeast(1))
                         decoder.allocator=ImageDecoder.ALLOCATOR_SOFTWARE
                     }
                 } else {
-                    MediaMetadataRetriever().use {r ->
+                    MediaMetadataRetriever().useCompat {r ->
                         signal.throwIfCanceled();r.setDataSource(context,copy.uri)
                         val width=r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: target.width
                         val height=r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: target.height

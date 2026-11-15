@@ -4,6 +4,7 @@ import Foundation
 
 /// LiveActivityIntent executes in the app process, so the extension never
 /// opens the sender database or creates another queue/credential store.
+@available(iOS 17.0, *)
 struct SetBackupPauseIntent: LiveActivityIntent {
   static var title: LocalizedStringResource = "activity_pause_intent"
   static var isDiscoverable = false

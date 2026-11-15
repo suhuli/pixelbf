@@ -8,7 +8,7 @@ import android.widget.TextView
 internal fun Context.receiverVersionLabel():String {
     val info=packageManager.getPackageInfo(packageName,0)
     val version=(info.versionName ?: "—").substringBefore("-ui").removeSuffix("-dev")
-    return "$version (${info.longVersionCode})"
+    return "$version (${info.versionCodeCompat()})"
 }
 
 /** Receiver-only value-row adaptation; Sender/shared contracts are left unchanged. */

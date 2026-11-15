@@ -118,7 +118,7 @@ internal fun cleanupWakeContent(context: Context): android.view.View = object : 
         addView(context.lookText(context.getString(R.string.cleanup_waking_title),
             com.google.android.material.R.style.TextAppearance_Material3_TitleMedium).apply {
             gravity = android.view.Gravity.CENTER
-            isAccessibilityHeading = true
+            headingCompat = true
         }, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.token(R.dimen.duck_space_small) })
         addView(context.lookText(context.getString(R.string.cleanup_waking_note),
             com.google.android.material.R.style.TextAppearance_Material3_BodyMedium, secondary = true).apply {

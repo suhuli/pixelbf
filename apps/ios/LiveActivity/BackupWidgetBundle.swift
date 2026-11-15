@@ -29,30 +29,3 @@ struct BackupActivityWidget: Widget {
     }
   }
 }
-
-private enum BackupActivityPreview {
-  static let attributes = BackupActivityAttributes(receiver: "synthetic-pixel", receiverName: "Test Pixel",
-    session: "synthetic-batch", baselinePublished: 0, initialRemaining: 100)
-  static let sending = BackupActivityAttributes.ContentState(remaining: 60, total: 100,
-    phase: .sending, determinate: true, observedAt: Date(timeIntervalSince1970: 1_000))
-  static let saving = BackupActivityAttributes.ContentState(remaining: 10, total: 100,
-    phase: .saving, determinate: true, observedAt: Date(timeIntervalSince1970: 1_000))
-  static let paused = BackupActivityAttributes.ContentState(remaining: 60, total: 100,
-    phase: .paused, determinate: true, observedAt: Date(timeIntervalSince1970: 1_000))
-}
-
-#Preview("Lock Screen · synthetic", as: .content, using: BackupActivityPreview.attributes) {
-  BackupActivityWidget()
-} contentStates: {
-  BackupActivityPreview.sending
-  BackupActivityPreview.saving
-  BackupActivityPreview.paused
-}
-
-#Preview("Compact · synthetic", as: .dynamicIsland(.compact), using: BackupActivityPreview.attributes) {
-  BackupActivityWidget()
-} contentStates: {
-  BackupActivityPreview.sending
-  BackupActivityPreview.saving
-  BackupActivityPreview.paused
-}

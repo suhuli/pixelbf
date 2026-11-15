@@ -166,12 +166,12 @@ struct IOSOnboarding: View {
       page(.welcome)
         .navigationDestination(for: Step.self) { page($0) }
     }
-    .onChange(of: navigation.path) { previous, value in
+    .onChangeCompat(of: navigation.path) { previous, value in
       if (previous.last == .connect && value.last != .connected)
         || (value.last == .connect && scanner.connectionCompleted) { scanner.scanAgain() }
       saveStep(value.last ?? .welcome)
     }
-    .onChange(of: model.photoAccess) { _, access in
+    .onChangeCompat(of: model.photoAccess) { _, access in
       if step == .photos && !navigation.working && (access == .full || access == .limited) { go(.choose) }
     }
     .tint(DuckRole.accent)
@@ -208,7 +208,7 @@ struct IOSOnboarding: View {
       }.presentationDetents([.medium, .large])
     }
     .onAppear { if step == .first { checkLanded() } }
-    .onChange(of: model.importingSourceID, initial: true) { _, id in
+    .onChangeCompat(of: model.importingSourceID, initial: true) { _, id in
       if step == .first, preparingFirst == nil, firstJob == nil, let id { preparingFirst = id }
     }
     .task(id: progress.record?.firstPhotoStarted) {
@@ -217,9 +217,9 @@ struct IOSOnboarding: View {
       try? await Task.sleep(for: .seconds(remaining))
       if !Task.isCancelled { elapsed = true }
     }
-    .onChange(of: model.summary.published) { _, _ in checkLanded() }
-    .onChange(of: model.ready) { _, _ in checkLanded() }
-    .onChange(of: scenePhase) { _, phase in
+    .onChangeCompat(of: model.summary.published) { _, _ in checkLanded() }
+    .onChangeCompat(of: model.ready) { _, _ in checkLanded() }
+    .onChangeCompat(of: scenePhase) { _, phase in
       if phase == .active { Task { await progress.registerScope(model: model) } }
     }
     .task { if step == .first { await progress.registerScope(model: model) } }
@@ -623,7 +623,7 @@ struct IOSFirstRunNotificationInvitation: ViewModifier {
   @Environment(\.dynamicTypeSize) private var textSize
   func body(content: Content) -> some View {
     content
-      .onChange(of: progress.shouldInvite(ready: model.ready, receiver: model.pairing?.receiverID, published: model.summary.published), initial: true) { _, invite in
+      .onChangeCompat(of: progress.shouldInvite(ready: model.ready, receiver: model.pairing?.receiverID, published: model.summary.published), initial: true) { _, invite in
         if invite { progress.handleNotification(); presented = true }
       }
       .sheet(isPresented: $presented, onDismiss: { progress.handleNotification() }) {

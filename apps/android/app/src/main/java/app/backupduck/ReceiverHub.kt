@@ -71,7 +71,7 @@ internal class ReceiverHub(private val activity: MainActivity, private val actio
             panel.addView(recent, LinearLayout.LayoutParams(-1, -2))
             val header = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
             header.addView(lookText(getString(R.string.rhub_recent), M.style.TextAppearance_Material3_LabelLarge, color = getColor(R.color.duck_role_accent)).apply {
-                isAccessibilityHeading = true; setPadding(token(R.dimen.duck_space_medium), 0, 0, 0)
+                headingCompat = true; setPadding(token(R.dimen.duck_space_medium), 0, 0, 0)
             }, LinearLayout.LayoutParams(0, -2, 1f))
             header.addView(lookButton(getString(R.string.look_see_all), LookButton.TEXT) { actions.records(false) })
             recent.addView(header, LinearLayout.LayoutParams(-1, -2).apply { topMargin = token(R.dimen.duck_space_small) })

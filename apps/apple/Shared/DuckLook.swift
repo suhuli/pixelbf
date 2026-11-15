@@ -134,7 +134,7 @@ extension View {
   /// The same inside a scrolling page: it fills the visible height.
   func duckFillsScrollHeight(reserving inset: CGFloat = 0) -> some View {
     DuckOpticalCenter { self }.frame(maxWidth: .infinity)
-      .containerRelativeFrame(.vertical) { length, _ in max(0, length - inset) }
+      .fillsContainerHeightCompat(reserving: inset)
   }
 }
 
@@ -152,7 +152,7 @@ struct DuckEmptyState<Action: View>: View {
   }
 
   var body: some View {
-    ContentUnavailableView {
+    ContentUnavailableCompat {
       if pose == .pairing {
         Label(title, systemImage: "iphone.and.arrow.forward").foregroundStyle(DuckRole.primaryText)
       } else {
@@ -284,7 +284,7 @@ private struct DuckMosaicPhoto: View {
     .opacity(hidden ? 0 : 1)
     .background(GeometryReader { proxy in
       Color.clear.onAppear { update(proxy.frame(in: .global)) }
-        .onChange(of: proxy.frame(in: .global)) { _, value in update(value) }
+        .onChangeCompat(of: proxy.frame(in: .global)) { _, value in update(value) }
     })
   }
   @ViewBuilder private var thumbnail: some View {

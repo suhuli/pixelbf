@@ -63,7 +63,7 @@ enum DuckRole {
   static let groupedSurface = Color(uiColor: .secondarySystemGroupedBackground)
   /// Custom surface floating above content, such as a sheet, popover or overlay.
   static let elevatedSurface = Color(uiColor: UIColor { traits in
-    UIColor.systemBackground.resolvedColor(with: traits.modifyingTraits { $0.userInterfaceLevel = .elevated })
+    UIColor.systemBackground.resolvedColor(with: UITraitCollection(traitsFrom: [traits, UITraitCollection(userInterfaceLevel: .elevated)]))
   })
   /// Titles, values and body text.
   static let primaryText = Color(uiColor: .label)
@@ -118,7 +118,7 @@ enum DuckRole {
   static let attentionGlyphUIColor = DuckPalette.adaptiveUIColor(light: 0xD96A00, dark: 0xFF9F0A, lightIncreasedContrast: 0xB85A00, darkIncreasedContrast: 0xFFB340)
   static let backgroundUIColor = UIColor.systemGroupedBackground
   static let groupedSurfaceUIColor = UIColor.secondarySystemGroupedBackground
-  static let elevatedSurfaceUIColor = UIColor { traits in UIColor.systemBackground.resolvedColor(with: traits.modifyingTraits { $0.userInterfaceLevel = .elevated }) }
+  static let elevatedSurfaceUIColor = UIColor { traits in UIColor.systemBackground.resolvedColor(with: UITraitCollection(traitsFrom: [traits, UITraitCollection(userInterfaceLevel: .elevated)])) }
   static let primaryTextUIColor = UIColor.label
   static let secondaryTextUIColor = UIColor.secondaryLabel
   static let tertiaryTextUIColor = UIColor.tertiaryLabel

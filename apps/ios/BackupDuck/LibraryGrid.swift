@@ -706,15 +706,22 @@ private final class RecordedPhotoAsset: PHAsset, PreviewSample, @unchecked Senda
     configuration?.preferredSymbolConfigurationForImage = .init(textStyle: .body)
     configuration?.baseForegroundColor = .label
     dot.contentMode = .scaleAspectFit
-    dot.addSymbolEffect(.disappear, animated: false)
+    if #available(iOS 17.0, *) { dot.addSymbolEffect(.disappear, animated: false) } else { dot.alpha = 0 }
     dot.isUserInteractionEnabled = false; addSubview(dot)
     ring.fillColor = UIColor.clear.cgColor
     ring.lineWidth = 1.5; ring.lineCap = .round; ring.isHidden = true
     layer.addSublayer(ring)
     isAccessibilityElement = true
-    registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]) { (button: MediaViewerInfoButton, _: UITraitCollection) in
-      button.ring.strokeColor = DuckRole.accentUIColor.resolvedColor(with: button.traitCollection).cgColor
+    if #available(iOS 17.0, *) {
+      registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]) { (button: MediaViewerInfoButton, _: UITraitCollection) in
+        button.ring.strokeColor = DuckRole.accentUIColor.resolvedColor(with: button.traitCollection).cgColor
+      }
     }
+  }
+  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+    super.traitCollectionDidChange(previousTraitCollection)
+    if #available(iOS 17.0, *) { return }
+    ring.strokeColor = DuckRole.accentUIColor.resolvedColor(with: traitCollection).cgColor
   }
   required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
@@ -738,10 +745,14 @@ private final class RecordedPhotoAsset: PHAsset, PreviewSample, @unchecked Senda
     if UIAccessibility.isReduceMotionEnabled {
       UIView.transition(with: self, duration: DuckMotion.enter, options: [.transitionCrossDissolve, .beginFromCurrentState]) { self.configuration?.image = image }
     } else {
-      let previous = imageView?.image
-      configuration?.image = image
-      imageView?.image = previous
-      imageView?.setSymbolImage(image, contentTransition: .replace)
+      if #available(iOS 17.0, *) {
+        let previous = imageView?.image
+        configuration?.image = image
+        imageView?.image = previous
+        imageView?.setSymbolImage(image, contentTransition: .replace)
+      } else {
+        UIView.transition(with: self, duration: DuckMotion.enter, options: [.transitionCrossDissolve, .beginFromCurrentState]) { self.configuration?.image = image }
+      }
     }
   }
 
@@ -754,12 +765,14 @@ private final class RecordedPhotoAsset: PHAsset, PreviewSample, @unchecked Senda
     if showMark != marked {
       marked = showMark
       if UIAccessibility.isReduceMotionEnabled {
-        dot.removeAllSymbolEffects(animated: false)
+        if #available(iOS 17.0, *) { dot.removeAllSymbolEffects(animated: false) }
         UIView.transition(with: dot, duration: DuckMotion.enter, options: [.transitionCrossDissolve, .beginFromCurrentState]) { self.dot.alpha = showMark ? 1 : 0 }
-      } else {
+      } else if #available(iOS 17.0, *) {
         dot.alpha = 1
         if showMark { dot.removeSymbolEffect(ofType: .disappear) }
         else { dot.addSymbolEffect(.disappear) }
+      } else {
+        UIView.animate(withDuration: DuckMotion.enter) { self.dot.alpha = showMark ? 1 : 0 }
       }
     }
     if fraction != progress {
@@ -796,6 +809,11 @@ private final class RecordedPhotoAsset: PHAsset, PreviewSample, @unchecked Senda
 /// One UIKit owner coordinates paging, scrubbing, information and image flight.
 /// Gesture progress is direct; controllers are recycled only after a page settles.
 @MainActor final class NativeMediaViewer: UIViewController, UIScrollViewDelegate, UICollectionViewDataSource, UICollectionViewDelegate, UIGestureRecognizerDelegate {
+  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+    super.traitCollectionDidChange(previousTraitCollection)
+    if #available(iOS 17.0, *) { return }
+    if isViewLoaded { updateBackupControl() }
+  }
   private var finished = false
   /// Opened and closed by `MediaViewerTransition`: the presentation owns the
   /// flight and the crossfade with the grid; the viewer only shows its page.
@@ -933,8 +951,10 @@ private final class RecordedPhotoAsset: PHAsset, PreviewSample, @unchecked Senda
     titleToggleTarget.accessibilityLabel = NSLocalizedString("preview_hide_info", comment: "")
     titleToggleTarget.addAction(UIAction { [weak self] _ in self?.setInfo(false) }, for: .touchUpInside)
     view.addSubview(titleToggleTarget)
-    registerForTraitChanges([UITraitPreferredContentSizeCategory.self, UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]) { (viewer: NativeMediaViewer, _: UITraitCollection) in
-      viewer.updateBackupControl()
+    if #available(iOS 17.0, *) {
+      registerForTraitChanges([UITraitPreferredContentSizeCategory.self, UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]) { (viewer: NativeMediaViewer, _: UITraitCollection) in
+        viewer.updateBackupControl()
+      }
     }
     configureToolbar()
     backupAction.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.updateBackupControl(); self?.refreshInformation() }.store(in: &cancellables)
@@ -987,7 +1007,7 @@ private final class RecordedPhotoAsset: PHAsset, PreviewSample, @unchecked Senda
     PreviewNetworkPolicy.shared.$choice.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.session.reloadForPolicy() }.store(in: &cancellables)
     index = session.index(of: session.current.asset) ?? 0; installPages(); observeMedia()
     if recordedPhoto != nil {
-      let host = UIHostingController(rootView: AnyView(ContentUnavailableView {
+      let host = UIHostingController(rootView: AnyView(ContentUnavailableCompat {
         Label("library_deleted_title", systemImage: "photo")
       } description: {
         if recordedPhoto?.job?.state == "received" && recordedPhoto?.job?.processing == "complete" {
@@ -2503,7 +2523,7 @@ private struct LibraryContextBackup: View {
         confirm: { await action.confirm(library: library, model: model) })
     } actions: { EmptyView() }
     .task { await action.request(library: library, model: model, sources: [asset.localIdentifier]) }
-    .onChange(of: action.added) { _, added in if added { dismiss() } }
+    .onChangeCompat(of: action.added) { _, added in if added { dismiss() } }
   }
 }
 

@@ -255,7 +255,7 @@ internal class ConnectFlow(private val activity: AppCompatActivity, private val 
     // ---- Building blocks ----
 
     private fun heading(text: String) = content.addView(activity.lookText(text, M.style.TextAppearance_Material3_HeadlineSmall).apply {
-        gravity = Gravity.CENTER_HORIZONTAL; isAccessibilityHeading = true
+        gravity = Gravity.CENTER_HORIZONTAL; headingCompat = true
         typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
     }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = activity.token(R.dimen.duck_space_medium); bottomMargin = activity.token(R.dimen.duck_space_x_small) })
 
@@ -374,7 +374,7 @@ internal class DevicesPage(private val activity: MainActivity, private val conne
         val sheet = LookSheet(this)
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(token(R.dimen.duck_space_large), 0, token(R.dimen.duck_space_large), token(R.dimen.duck_space_x_small)) }
         sheet.body.addView(body)
-        body.addView(lookText(deviceDisplayName(peer.name), M.style.TextAppearance_Material3_TitleLarge).apply { isAccessibilityHeading = true })
+        body.addView(lookText(deviceDisplayName(peer.name), M.style.TextAppearance_Material3_TitleLarge).apply { headingCompat = true })
         listOfNotNull(peer.kind, lastConnected(this, peer)).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
             body.addView(lookText(it, M.style.TextAppearance_Material3_BodyMedium, secondary = true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = token(R.dimen.duck_space_xx_small) })
         }

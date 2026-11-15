@@ -298,13 +298,13 @@ struct BackupHistoryView: View {
       }
       if !history.attention.isEmpty { needsYou }
       if history.failed && history.photos.isEmpty {
-        ContentUnavailableView {
+        ContentUnavailableCompat {
           Label("records_load_failed", systemImage: "exclamationmark.triangle")
         } description: { Text("records_empty_note") } actions: {
           Button("records_try_again") { Task { await reload() } }
         }
       } else if history.resolved && !history.loading && history.photos.isEmpty {
-        ContentUnavailableView {
+        ContentUnavailableCompat {
           DuckIllustration(pose: .empty, size: 112)
           Text("records_empty")
         } description: { Text("records_empty_note") }
@@ -674,7 +674,7 @@ struct PhotoInformationLayout: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .foregroundStyle(DuckRole.primaryText).textSelection(.enabled)
-    .onChange(of: self.job?.id) { _, _ in followsRetry = false; retryFailure = nil }
+    .onChangeCompat(of: self.job?.id) { _, _ in followsRetry = false; retryFailure = nil }
   }
 }
 
@@ -831,7 +831,7 @@ struct BackupPhotoButton<Content: View>: View {
   private var geometry: some View {
     GeometryReader { proxy in
       Color.clear.onAppear { update(proxy.frame(in: .global)) }
-        .onChange(of: proxy.frame(in: .global)) { _, value in update(value) }
+        .onChangeCompat(of: proxy.frame(in: .global)) { _, value in update(value) }
     }
   }
   private func update(_ value: CGRect) { frame = value; router.frames[photo.source] = value }

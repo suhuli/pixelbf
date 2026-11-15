@@ -307,7 +307,7 @@ struct BackupNotificationPreferences: View {
     }
     .labeledContentStyle(DuckPreferenceRowStyle())
     .task { await notifier.refreshAuthorization() }
-    .onChange(of: scenePhase) { _, phase in
+    .onChangeCompat(of: scenePhase) { _, phase in
       if phase == .active { Task { await notifier.refreshAuthorization() } }
     }
     .sheet(isPresented: $explanation) {

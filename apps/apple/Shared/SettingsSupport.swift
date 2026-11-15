@@ -347,7 +347,7 @@ private struct DuckFeedbackMenuButton: UIViewRepresentable {
       context.coordinator.opened = true
       DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak button] in
         guard let button, button.window != nil else { return }
-        button.performPrimaryAction()
+        if #available(iOS 17.4, *) { button.performPrimaryAction() }
       }
     }
   }
@@ -425,7 +425,7 @@ private struct DuckFeedbackDiagnosticsSheet: View {
       if export.preparing {
         DuckLoadingState("logs_export_preparing")
       } else if export.failed {
-        ContentUnavailableView {
+        ContentUnavailableCompat {
           Label("logs_export_failed", systemImage: "exclamationmark.circle")
         } actions: {
           Button("retry_task") { Task { await export.prepare() } }.buttonStyle(.bordered)

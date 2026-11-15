@@ -74,7 +74,7 @@ struct IOSHub: View {
     .sheet(isPresented: $offlineHelp) { offlineHelpSheet.presentationDetents([.medium, .large]) }
     .sheet(isPresented: $livePhotoHelp) { LivePhotoHelpSheet() }
     .task(id: model.ready) { if model.ready { await model.refreshHistoricalImport() } }
-    .onChange(of: notification, initial: true) { _, route in
+    .onChangeCompat(of: notification, initial: true) { _, route in
       guard let route, route.receiver == model.pairing?.receiverID else { return }
       notification = nil
       switch route.notice {
@@ -221,7 +221,7 @@ struct IOSHub: View {
           Task { await model.controlHistoricalImport(command) }
         }
         .onAppear { memory.show(receiver: receiver, history: history, at: context.date) }
-        .onChange(of: history) { _, value in memory.show(receiver: receiver, history: value, at: .now) }
+        .onChangeCompat(of: history) { _, value in memory.show(receiver: receiver, history: value, at: .now) }
       }
     }
   }

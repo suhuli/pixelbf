@@ -362,7 +362,7 @@ struct DuckSelectionBackupButton: View {
     DuckSelectionBackupControl(action: action, count: library.selection.count,
       request: { await action.request(library: library, model: model) },
       confirm: { await action.confirm(library: library, model: model) })
-      .onChange(of: library.selection) { _, ids in if !ids.isEmpty { action.selectionChanged() } }
+      .onChangeCompat(of: library.selection) { _, ids in if !ids.isEmpty { action.selectionChanged() } }
   }
 }
 
@@ -421,7 +421,7 @@ struct DuckMediaSelectionMark: View {
     Image(systemName: selected ? "checkmark.circle.fill" : "circle").resizable()
       .foregroundStyle(selected ? DuckRole.accent : outline)
       .background(Circle().fill(selected ? DuckMedia.onMedia : .clear).padding(1))
-      .contentTransition(.symbolEffect(.replace))
+      .symbolReplaceTransitionCompat()
       .frame(width: DuckMediaSelection.size, height: DuckMediaSelection.size)
       .padding(DuckMediaSelection.inset)
       .accessibilityHidden(true)

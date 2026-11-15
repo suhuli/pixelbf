@@ -34,11 +34,12 @@ struct BackupActivityCard: View {
       if stale || state.actionFailed || state.phase == .attention || state.phase == .saved || state.phase == .saving {
         Link(destination: attributes.url) {
           actionLabel("activity_open", symbol: "arrow.up.right")
-        }.buttonStyle(.bordered).buttonBorderShape(.circle)
-      } else {
+        }.buttonStyle(.bordered).circleBorderShapeCompat()
+      } else if #available(iOS 17.0, *) {
+        // Interactive Live Activity buttons need iOS 17; older systems show progress only.
         Button(intent: SetBackupPauseIntent(receiver: attributes.receiver, session: attributes.session, paused: state.phase != .paused)) {
           actionLabel(state.phase == .paused ? "hub_resume" : "hub_pause", symbol: state.phase == .paused ? "play.fill" : "pause.fill")
-        }.buttonStyle(.bordered).buttonBorderShape(.circle)
+        }.buttonStyle(.bordered).circleBorderShapeCompat()
       }
     }
     .foregroundStyle(.primary)

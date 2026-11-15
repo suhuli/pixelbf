@@ -80,7 +80,7 @@ internal fun MainActivity.createAboutPage(): LookPage {
     authorText?.let {
         lookCard(page.body).apply {
             addView(lookText(getString(R.string.about_author_title), M.style.TextAppearance_Material3_TitleMedium).apply {
-                isAccessibilityHeading = true
+                headingCompat = true
             })
             addView(lookText(it, M.style.TextAppearance_Material3_BodyLarge), LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = token(R.dimen.duck_space_small)
@@ -116,7 +116,7 @@ internal fun MainActivity.showFeedback() {
     }
     val sheet = LookSheet(this)
     sheet.body.addView(lookText(getString(R.string.pref_send_feedback), M.style.TextAppearance_Material3_TitleLarge).apply {
-        isAccessibilityHeading = true
+        headingCompat = true
         val padding = token(R.dimen.duck_space_medium)
         setPadding(padding, 0, padding, token(R.dimen.duck_space_small))
     })

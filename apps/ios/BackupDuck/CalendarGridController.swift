@@ -2550,6 +2550,7 @@ final class CalendarTabReselection: NSObject, UITabBarControllerDelegate {
     beganCompact = false
     previous?.tabBarController?(tabBarController, didSelect: viewController)
   }
+  @available(iOS 18.0, *)
   func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab tab: UITab) -> Bool
   {
     beganCompact = owner?.usesNativeMinimization == true
@@ -2560,6 +2561,7 @@ final class CalendarTabReselection: NSObject, UITabBarControllerDelegate {
         previous?.tabBarController?(tabBarController, shouldSelect: $0)
       } ?? true
   }
+  @available(iOS 18.0, *)
   func tabBarController(
     _ tabBarController: UITabBarController, didSelectTab selectedTab: UITab, previousTab: UITab?
   ) {
@@ -3277,7 +3279,7 @@ final class CalendarGridController: UIViewController, UICollectionViewDataSource
       nativeBarObserver?.stop()
       contentOwner?.setContentScrollView(nil, for: .bottom)
     }
-    tabOwner?.setTabBarHidden(false, animated: false)
+    tabOwner?.setTabBarHiddenCompat(false, animated: false)
   }
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
@@ -5639,7 +5641,7 @@ final class CalendarGridController: UIViewController, UICollectionViewDataSource
   var userScrolling: Bool { grid.isTracking || grid.isDragging || grid.isDecelerating }
   func refreshNativePeriodControls() {
     guard #available(iOS 26.0, *), usesNativeMinimization, let tabs = tabBarController else { return }
-    setNativePeriod(nativeBarCompact && active && !selecting && !tabs.isTabBarHidden)
+    setNativePeriod(nativeBarCompact && active && !selecting && !tabs.isTabBarHiddenCompat)
   }
   /// Entry waits for the native platter to form its circle (about 130 ms after
   /// the morph event), then materializes the glass and rises 14 pt on a 300 ms
@@ -5743,8 +5745,8 @@ final class CalendarGridController: UIViewController, UICollectionViewDataSource
         setNativePeriod(false)
         if selectionControls.superview !== view { view.addSubview(selectionControls) }
       }
-      if tabs.isTabBarHidden != (next == .selection) {
-        tabs.setTabBarHidden(next == .selection, animated: !UIAccessibility.isReduceMotionEnabled)
+      if tabs.isTabBarHiddenCompat != (next == .selection) {
+        tabs.setTabBarHiddenCompat(next == .selection, animated: !UIAccessibility.isReduceMotionEnabled)
       }
       browsingControls.isHidden = true
       selectionControls.isHidden = true
@@ -5757,8 +5759,8 @@ final class CalendarGridController: UIViewController, UICollectionViewDataSource
     if selectionControls.superview !== view { view.addSubview(selectionControls) }
     if dock.superview !== periodSurface.contentView { periodSurface.contentView.addSubview(dock) }
     let hide = next != .navigation
-    if let tabs = tabBarController, tabs.isTabBarHidden != hide {
-      tabs.setTabBarHidden(hide, animated: !UIAccessibility.isReduceMotionEnabled)
+    if let tabs = tabBarController, tabs.isTabBarHiddenCompat != hide {
+      tabs.setTabBarHiddenCompat(hide, animated: !UIAccessibility.isReduceMotionEnabled)
     }
     guard next != chrome else { return }
     let previousChrome = chromeMotion

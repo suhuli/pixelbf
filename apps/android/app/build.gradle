@@ -15,7 +15,7 @@ android {
     defaultConfig {
         applicationId 'app.backupduck'
         buildConfigField 'boolean', 'VALIDATION_BUILD', project.hasProperty('validationApp') ? 'true' : 'false'
-        minSdk 29
+        minSdk 27
         targetSdk 34
         testInstrumentationRunner "app.backupduck.ReceiverInstrumentation"
         versionCode releaseInfo.build as int
@@ -37,6 +37,15 @@ android {
         ndk { abiFilters 'arm64-v8a' }
     }
     signingConfigs {
+        // pixelbf: one fixed personal key so every CI build installs over the last.
+        // It is public in this repository; do not treat it as an identity.
+        debug {
+            storeFile rootProject.file('pixelbf.p12')
+            storeType 'pkcs12'
+            storePassword 'pixelbf'
+            keyAlias '1'
+            keyPassword 'pixelbf'
+        }
         release {
             if (System.getenv('ANDROID_KEYSTORE_FILE')) {
                 storeFile file(System.getenv('ANDROID_KEYSTORE_FILE'))

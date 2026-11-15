@@ -344,7 +344,7 @@ private struct ScenarioRun: View {
       } else { IOSSettings(model: model, showBottom: ["settings.bottom", "settings.feedback", "settings.feedback-reserved"].contains(scenario.id))
           .environment(\.duckFeedbackPreview, ["settings.feedback", "settings.feedback-reserved"].contains(scenario.id)) }
     default:
-      ContentUnavailableView("Not in this scenario", systemImage: item.symbol,
+      ContentUnavailableCompat("Not in this scenario", systemImage: item.symbol,
         description: Text(scenario.id))
     }
   }

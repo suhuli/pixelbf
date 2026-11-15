@@ -85,7 +85,7 @@ internal object PhotoMetadataReader {
                 width = bounds.outWidth.takeIf { it > 0 }; height = bounds.outHeight.takeIf { it > 0 }
             } }
         }
-        fun videoInfo(video: Uri, dimensions: Boolean) { runCatching { MediaMetadataRetriever().use { media ->
+        fun videoInfo(video: Uri, dimensions: Boolean) { runCatching { MediaMetadataRetriever().useCompat { media ->
             signal.throwIfCanceled(); media.setDataSource(context, video)
             if (dimensions) {
                 width = media.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull()?.takeIf { it > 0 }

@@ -155,7 +155,7 @@ internal class ReceivedPhotosPage(private val activity: MainActivity, private va
     private fun showCause(group: CauseGroup) {
         val sheet = LookSheet(activity)
         val body = sheet.body
-        body.addView(activity.lookText(causeTitle(activity, group), M.style.TextAppearance_Material3_TitleLarge).apply { isAccessibilityHeading = true },
+        body.addView(activity.lookText(causeTitle(activity, group), M.style.TextAppearance_Material3_TitleLarge).apply { headingCompat = true },
             LinearLayout.LayoutParams(-1, -2).apply { setMargins(activity.dp(24), 0, activity.dp(24), 0) })
         body.addView(activity.lookText(activity.getString(if (group.cause == PhotoCause.LIVE_PHOTO) R.string.photos_live_help_body else causeNote(group.cause)), M.style.TextAppearance_Material3_BodyMedium, secondary = true),
             LinearLayout.LayoutParams(-1, -2).apply { setMargins(activity.dp(24), activity.dp(4), activity.dp(24), activity.dp(16)) })
@@ -284,7 +284,7 @@ internal class PhotoTile(private val activity: MainActivity, private val images:
     private val durationMark = activity.lookText("", R.style.TextAppearance_BackupDuck_Caption).apply {
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         includeFontPadding = false; setSingleLine(); gravity = Gravity.CENTER_VERTICAL
-        typeface = android.graphics.Typeface.create(typeface, 600, false)
+        typeface = if (android.os.Build.VERSION.SDK_INT >= 28) android.graphics.Typeface.create(typeface, 600, false) else android.graphics.Typeface.create(typeface, android.graphics.Typeface.BOLD)
         visibility = View.GONE
     }
     private val mediaMarks = LinearLayout(activity).apply {
@@ -490,7 +490,7 @@ internal class PhotoAdapter(private val activity: MainActivity, private val imag
                 setPadding(dp(16), dp(4), dp(16), dp(8))
             })
             1 -> Plain(lookText(getString(R.string.photos_needs_you), M.style.TextAppearance_Material3_TitleMedium).apply {
-                isAccessibilityHeading = true; setPadding(dp(16), dp(12), dp(16), dp(4))
+                headingCompat = true; setPadding(dp(16), dp(12), dp(16), dp(4))
             })
             2 -> CauseHolder(this@PhotoAdapter.activity)
             3 -> Plain(View(this).apply { minimumHeight = dp(8) })
@@ -538,7 +538,7 @@ internal class PhotoAdapter(private val activity: MainActivity, private val imag
     private class Plain(view: View) : RecyclerView.ViewHolder(view)
 
     private inner class DayHolder(activity: MainActivity) : RecyclerView.ViewHolder(LinearLayout(activity)) {
-        private val day = activity.lookText("", M.style.TextAppearance_Material3_TitleSmall).apply { isAccessibilityHeading = true }
+        private val day = activity.lookText("", M.style.TextAppearance_Material3_TitleSmall).apply { headingCompat = true }
         private val senders = activity.lookText("", M.style.TextAppearance_Material3_BodyMedium, secondary = true)
         init {
             (itemView as LinearLayout).apply {

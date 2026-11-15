@@ -134,7 +134,7 @@ internal class DuckSheet(context: Context, title: String) : BottomSheetDialog(co
         val content = LinearLayout(this.context).apply { orientation = LinearLayout.VERTICAL }
         content.addView(com.google.android.material.bottomsheet.BottomSheetDragHandleView(this.context), LinearLayout.LayoutParams(-1, -2))
         val heading = this.context.lookText(title, com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall).apply {
-            isAccessibilityHeading = true
+            headingCompat = true
         }
         val scrollBody = LinearLayout(this.context).apply {
             orientation = LinearLayout.VERTICAL

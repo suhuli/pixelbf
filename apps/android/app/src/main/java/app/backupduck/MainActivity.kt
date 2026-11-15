@@ -194,8 +194,13 @@ class MainActivity : BackupDuckActivity() {
         restorePhotoAnchor?.invoke(data)
     }
     override fun onNewIntent(next:Intent) {super.onNewIntent(next);setIntent(next);handleDestination(next)}
+    private var storageAsked = false
     override fun onResume() {
         super.onResume()
+        if (!storageAsked && ReceiverPreferences.enabled(this) && !GalleryCompat.hasStorageAccess(this)) {
+            storageAsked = true
+            requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_EXTERNAL_STORAGE), 2)
+        }
         if (::navigation.isInitialized) refreshDiscovery()
     }
     private fun refreshDiscovery() {
@@ -592,6 +597,7 @@ class MainActivity : BackupDuckActivity() {
         startActivity(Intent(this, ReceiverHelpActivity::class.java).apply { topic?.let { putExtra("topic", it.key) } })
     }
     private fun beginReceiving() {
+        if (!GalleryCompat.hasStorageAccess(this)) requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_EXTERNAL_STORAGE), 2)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         val wasEnabled = ReceiverPreferences.enabled(this)

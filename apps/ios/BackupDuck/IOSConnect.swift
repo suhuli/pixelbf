@@ -48,7 +48,7 @@ struct IOSPixelScanner: View {
   var body: some View {
     Group {
       if let cameraFailure = state.cameraFailure {
-        ContentUnavailableView {
+        ContentUnavailableCompat {
           Label(cameraFailure == .permission ? "apple_camera_restricted" : "apple_camera_unavailable", systemImage: "camera")
         } description: {
           Text(cameraFailure == .permission ? "apple_camera_restricted_note" : "apple_camera_unavailable_note")
@@ -61,7 +61,7 @@ struct IOSPixelScanner: View {
           }
         }
       } else if let scanError = state.scanError {
-        ContentUnavailableView {
+        ContentUnavailableCompat {
           Label("connect_failed", systemImage: "exclamationmark.triangle")
         } description: {
           Text(scanError)
@@ -86,7 +86,7 @@ struct IOSPixelScanner: View {
       guard let payload = state.payload, state.scanError == nil, !state.connectionCompleted else { return }
       await connect(payload)
     }
-    .onChange(of: scenePhase) { _, phase in
+    .onChangeCompat(of: scenePhase) { _, phase in
       if phase == .active && BackupEnvironment.usesCamera {
         state.cameraAuthorizationChanged(AVCaptureDevice.authorizationStatus(for: .video) == .authorized)
       }

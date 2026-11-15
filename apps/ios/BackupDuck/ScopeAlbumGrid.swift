@@ -248,7 +248,7 @@ struct ScopeAlbumBrowser: View {
     switch library.placeholder {
     case .loading?: DuckLoadingState("library_loading")
     case .empty?:
-      ContentUnavailableView {
+      ContentUnavailableCompat {
         DuckIllustration(pose: .empty, size: 112)
         Text("library_empty_all")
       } description: { Text("scope_album_no_photos") } actions: {

@@ -677,10 +677,7 @@ struct PhotoMetadataPanel: View {
       if preview.metadataLoading { ProgressView().controlSize(.small) }
       if preview.metadataUnavailable { Text("preview_info_unavailable").font(.footnote).foregroundStyle(.secondary) }
       if let location = preview.asset.location {
-        Map(initialPosition: .region(MKCoordinateRegion(center: location.coordinate,
-          span: MKCoordinateSpan(latitudeDelta: 0.008, longitudeDelta: 0.008)))) {
-          Marker("preview_location", coordinate: location.coordinate).annotationTitles(.hidden)
-        }.mapStyle(.standard).frame(height: 160)
+        LocationMapCompat(coordinate: location.coordinate).frame(height: 160)
           .clipShape(RoundedRectangle(cornerRadius: DuckRadius.card))
           .allowsHitTesting(false).accessibilityLabel(Text("preview_location")).id(preview.asset.localIdentifier)
       }

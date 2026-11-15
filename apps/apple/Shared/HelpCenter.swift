@@ -47,7 +47,7 @@ struct HelpCenter: View {
     }
     #if os(iOS)
     .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("help2_search"))
-    .searchPresentationToolbarBehavior(.avoidHidingContent)
+    .searchToolbarCompat()
     .navigationBarTitleDisplayMode(.inline)
     .toolbar(.visible, for: .navigationBar)
     #else

@@ -28,7 +28,7 @@ struct LibraryPlaceholder: View {
       case .loading:
         DuckLoadingState("library_loading")
       case .permission(let access):
-        ContentUnavailableView {
+        ContentUnavailableCompat {
           Label("photos_access_title", systemImage: "photo.on.rectangle.angled")
             .foregroundStyle(DuckRole.primaryText)
         } description: {
@@ -47,7 +47,7 @@ struct LibraryPlaceholder: View {
           }
         }
       case .filterEmpty:
-        ContentUnavailableView {
+        ContentUnavailableCompat {
           Label("library_filter_empty", systemImage: "line.3.horizontal.decrease.circle")
             .foregroundStyle(DuckRole.primaryText)
         } description: {
@@ -57,7 +57,7 @@ struct LibraryPlaceholder: View {
             .accessibilityIdentifier("library.clear_filter")
         }
       case .empty(let filtered):
-        ContentUnavailableView {
+        ContentUnavailableCompat {
           if filtered { Label("library_empty", systemImage: "line.3.horizontal.decrease.circle") }
           else {
             DuckIllustration(pose: .empty, size: 112)

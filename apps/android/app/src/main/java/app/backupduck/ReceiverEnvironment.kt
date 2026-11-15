@@ -12,7 +12,8 @@ import android.content.Intent
 internal object ReceiverEnvironment {
     @Volatile var startService: (Context) -> Unit = { it.startForegroundService(Intent(it, ReceiverService::class.java)) }
     @Volatile var stopService: (Context) -> Unit = { it.stopService(Intent(it, ReceiverService::class.java)) }
-    @Volatile var checksUpdates = true
+    // pixelbf: this fork is signed with a different key; upstream releases cannot replace it.
+    @Volatile var checksUpdates = false
     /** Explicit update checks; the catalog supplies a result without network or downloads. */
     @Volatile var latestUpdate: suspend (Context) -> AppRelease? = { AppUpdates.latest(it) }
     /** Catalog scenarios may fill reserved content; production keeps the optional values unset. */

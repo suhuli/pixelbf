@@ -46,7 +46,7 @@ internal class RecentActivityAdapter(private val context: Context) : RecyclerVie
             setPadding(0, token(R.dimen.duck_space_x_small), 0, token(R.dimen.duck_space_x_small))
             layoutParams = RecyclerView.LayoutParams(-1, -2)
         }
-        if (type == 0) row.addView(lookText("", M.style.TextAppearance_Material3_LabelLarge, secondary = true).apply { isAccessibilityHeading = true })
+        if (type == 0) row.addView(lookText("", M.style.TextAppearance_Material3_LabelLarge, secondary = true).apply { headingCompat = true })
         else {
             row.addView(lookText("", M.style.TextAppearance_Material3_BodyMedium), LinearLayout.LayoutParams(0, -2, 1f))
             row.addView(lookText("", M.style.TextAppearance_Material3_BodySmall, secondary = true).apply { setSingleLine() },

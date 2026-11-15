@@ -124,9 +124,20 @@ internal object MotionProcessor {
         return digest.digest().joinToString("") { "%02x".format(it) } == expected
     }
     fun prepareStill(still: File, jpeg: File) {
-        val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(still)) { decoder, info, _ ->
+        val bitmap = if (android.os.Build.VERSION.SDK_INT >= 28) ImageDecoder.decodeBitmap(ImageDecoder.createSource(still)) { decoder, info, _ ->
             require(info.size.width.toLong() * info.size.height <= 50_000_000) { "unsupported" }
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        } else {
+            // Android 8.1: BitmapFactory ignores EXIF orientation, so apply it here.
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(still.path, bounds)
+            require(bounds.outWidth > 0 && bounds.outHeight > 0 && bounds.outWidth.toLong() * bounds.outHeight <= 50_000_000) { "unsupported" }
+            val raw = requireNotNull(android.graphics.BitmapFactory.decodeFile(still.path)) { "unsupported" }
+            val exif = androidx.exifinterface.media.ExifInterface(still.path)
+            val matrix = android.graphics.Matrix()
+            if (exif.isFlipped) matrix.postScale(-1f, 1f)
+            if (exif.rotationDegrees != 0) matrix.postRotate(exif.rotationDegrees.toFloat())
+            if (matrix.isIdentity) raw else Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, matrix, true).also { if (it !== raw) raw.recycle() }
         }
         try { jpeg.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it)) { "image_conversion" } } }
         finally { bitmap.recycle() }

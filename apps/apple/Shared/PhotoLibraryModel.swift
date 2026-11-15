@@ -1586,7 +1586,7 @@ private enum DetailPosterPreparation {
     guard let source = image.cgImage, let colorSpace = source.colorSpace else { return image }
     // An HDR image whose extra range lives outside its base bitmap cannot be
     // redrawn into that bitmap's SDR format. Retain its original representation.
-    if image.isHighDynamicRange, !colorSpace.isHDR(), !CGColorSpaceUsesExtendedRange(colorSpace) { return image }
+    if image.isHighDynamicRangeCompat, !colorSpace.isHDR(), !CGColorSpaceUsesExtendedRange(colorSpace) { return image }
     let rotated = [.left, .leftMirrored, .right, .rightMirrored].contains(image.imageOrientation)
     let width = Int(rotated ? pixels.height : pixels.width)
     let height = Int(rotated ? pixels.width : pixels.height)
@@ -1601,10 +1601,10 @@ private enum DetailPosterPreparation {
     context.interpolationQuality = .high
     context.draw(source, in: CGRect(x: 0, y: 0, width: width, height: height))
     guard var scaled = context.makeImage() else { return image }
-    let headroom = source.contentHeadroom
-    if headroom > 0, let tagged = CGImageCreateCopyWithContentHeadroom(headroom, scaled) { scaled = tagged }
+    let headroom = source.contentHeadroomCompat
+    if headroom > 0, let tagged = scaled.copyCompat(headroom: headroom) { scaled = tagged }
     let result = UIImage(cgImage: scaled, scale: 1, orientation: image.imageOrientation)
-    guard !image.isHighDynamicRange || result.isHighDynamicRange else { return image }
+    guard !image.isHighDynamicRangeCompat || result.isHighDynamicRangeCompat else { return image }
     return result
   }
 }

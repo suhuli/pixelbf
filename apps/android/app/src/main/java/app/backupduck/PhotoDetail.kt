@@ -314,7 +314,7 @@ internal class PhotoDetail(private val activity: androidx.appcompat.app.AppCompa
         }
         panel.setPadding(token(R.dimen.duck_space_medium), 0, token(R.dimen.duck_space_medium), token(R.dimen.duck_space_large))
         panel.addView(text(listOfNotNull(dateText("yMMMEd"), dateText("jm")).joinToString(" · ").ifEmpty { getString(R.string.photos_taken_unknown) },
-            M.style.TextAppearance_Material3_TitleMedium).apply { isAccessibilityHeading = true }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = token(R.dimen.duck_space_small) })
+            M.style.TextAppearance_Material3_TitleMedium).apply { headingCompat = true }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = token(R.dimen.duck_space_small) })
         val facts = group()
         val sender = item.senders.joinToString(getString(R.string.photos_list_separator)).ifEmpty { null }
         lookRow(facts, R.drawable.ic_clock,

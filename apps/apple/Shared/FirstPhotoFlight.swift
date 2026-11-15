@@ -149,8 +149,8 @@ struct FirstPhotoFlight: View {
     // The adjacent status block owns the current fact, including blocked states.
     .accessibilityHidden(true)
     .onAppear { if landed { flyFirst() } }
-    .onChange(of: landed) { _, value in if value { flyFirst() } }
-    .onChange(of: saved) { _, _ in advance() }
+    .onChangeCompat(of: landed) { _, value in if value { flyFirst() } }
+    .onChangeCompat(of: saved) { _, _ in advance() }
   }
 
   private static func screenOrigin(_ art: DeviceArt, x: CGFloat) -> CGPoint {
@@ -251,7 +251,7 @@ struct FirstPhotoFlight: View {
     }
     // The Pixel makes room first, so its library never jumps when the copy lands.
     withAnimation(.easeInOut(duration: 0.3).delay(hold)) { reserved = true }
-    withAnimation(.timingCurve(0.3, 0, 0.2, 1, duration: 0.75).delay(hold)) { progress = 1 } completion: {
+    withAnimationCompat(.timingCurve(0.3, 0, 0.2, 1, duration: 0.75).delay(hold), duration: 0.75 + hold, { progress = 1 }) {
       withTransaction(instant) { shown.append(Tile(id: id)); reserved = false; moving = nil }
       landed()
       advance()

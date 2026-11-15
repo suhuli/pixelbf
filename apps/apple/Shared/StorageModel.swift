@@ -261,7 +261,7 @@ struct DiagnosticsView: View {
     #else
     .labeledContentStyle(.automatic)
     .environment(\.defaultMinListRowHeight, DuckPreferenceMetrics.rowHeight)
-    .listSectionSpacing(.custom(activitySectionGap))
+    .listSectionSpacingCompat(activitySectionGap)
     #endif
   }
   private var activityAreaTitle: some View {
@@ -326,7 +326,7 @@ struct DiagnosticsView: View {
         if initialPage == "export-sheet" { save = export.url != nil }
       }
     }
-    .onChange(of: scenePhase) { _, phase in
+    .onChangeCompat(of: scenePhase) { _, phase in
       if phase == .active { Task { await journal.refresh { true } } }
     }
   }

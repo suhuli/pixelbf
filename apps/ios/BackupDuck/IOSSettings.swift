@@ -246,7 +246,7 @@ struct IOSSettingsDetail: View {
     case "help": HelpCenter()
     case let topic where topic.hasPrefix("help."):
       if let found = (HelpCenter.tasks + HelpCenter.problems).first(where: { "help." + $0.id == topic }) { HelpArticle(topic: found) }
-    default: ContentUnavailableView(name, systemImage: "questionmark")
+    default: ContentUnavailableCompat(name, systemImage: "questionmark")
     }
   }
 }

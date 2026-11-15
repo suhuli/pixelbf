@@ -219,7 +219,7 @@ struct BackupScopeEditor: View {
         }
         #else
         scopeContent.searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("scope_search_albums"))
-          .searchPresentationToolbarBehavior(.avoidHidingContent)
+          .searchToolbarCompat()
         #endif
       } else { scopeContent }
     }
@@ -228,7 +228,7 @@ struct BackupScopeEditor: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar(.visible, for: .navigationBar)
       #endif
-      .navigationDestination(item: $openedAlbum) { album in albumBrowser(album) }
+      .navigationDestinationCompat(item: $openedAlbum) { album in albumBrowser(album) }
   }
 
   @ViewBuilder private func albumBrowser(_ album: ScopeAlbum) -> some View {
@@ -280,7 +280,7 @@ struct BackupScopeEditor: View {
         VStack(spacing: 0) {
           Form { Section { albumSelection } }.formStyle(.grouped)
             .fixedSize(horizontal: false, vertical: true)
-          ContentUnavailableView {
+          ContentUnavailableCompat {
             Label("scope_albums_empty", systemImage: "rectangle.stack")
           } description: { Text("scope_summary_note") }
             .labeledContentStyle(.automatic)
@@ -325,9 +325,9 @@ struct BackupScopeEditor: View {
               .accessibilityIdentifier("backup.scope.album_count")
           }
           if visible.isEmpty && !model.loading {
-            if !search.isEmpty { ContentUnavailableView.search(text: search) }
+            if !search.isEmpty { ContentUnavailableCompat.search(text: search) }
             else {
-              ContentUnavailableView {
+              ContentUnavailableCompat {
                 Label("scope_albums_empty", systemImage: "rectangle.stack")
               } description: { Text("scope_summary_note") } actions: {
                 Button("retry_task") { Task { await loadAlbums() } }.buttonStyle(.bordered)
@@ -366,7 +366,7 @@ struct BackupScopeEditor: View {
     return ScrollView {
       VStack(alignment: .leading, spacing: DuckSpacing.large) {
         albumSelection
-        if visible.isEmpty && !model.loading { ContentUnavailableView.search(text: search) }
+        if visible.isEmpty && !model.loading { ContentUnavailableCompat.search(text: search) }
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 132, maximum: 200), spacing: DuckSpacing.medium)], alignment: .leading, spacing: DuckSpacing.large) {
           ForEach(visible) { album in
             ScopeAlbumCard(album: album, selected: chosen.contains(album.id), action: { selectAlbum(album) }, menu: {

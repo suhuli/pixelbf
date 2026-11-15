@@ -21,6 +21,28 @@ internal object GalleryInventory {
     @Suppress("DEPRECATION")
     suspend fun read(context: Context): GalleryUsage {
         var bytes = 0L; var count = 0L; var pendingBytes = 0L; var pendingCount = 0L; var unknown = 0L
+        if (GalleryCompat.legacy) {
+            // Android 8.1/9: no pending/owner/relative-path columns; scope by folder path.
+            for (collection in listOf(GalleryCompat.collection(false), GalleryCompat.collection(true))) {
+                currentCoroutineContext().ensureActive()
+                val cursor = checkNotNull(context.contentResolver.query(collection,
+                    arrayOf(MediaStore.MediaColumns.SIZE, GalleryCompat.DATA), "${GalleryCompat.DATA} LIKE ?",
+                    arrayOf(GalleryCompat.dir.path.replace("%", "\\%").replace("_", "\\_") + "/%"), null))
+                cursor.use {
+                    while (it.moveToNext()) {
+                        currentCoroutineContext().ensureActive()
+                        val path = it.getString(1) ?: continue
+                        val file = java.io.File(path)
+                        val pending = GalleryCompat.isPendingPath(path)
+                        if ((!pending && file.parentFile != GalleryCompat.dir) || !isDeliveryName(file.name)) continue
+                        val size = if (it.isNull(0) || it.getLong(0) <= 0) file.length().also { length -> if (length <= 0 && !pending) unknown++ } else it.getLong(0)
+                        if (!pending) { bytes = Math.addExact(bytes, size); count++ }
+                        else { pendingBytes = Math.addExact(pendingBytes, size); pendingCount++ }
+                    }
+                }
+            }
+            return GalleryUsage(bytes, count, pendingBytes, pendingCount, unknown)
+        }
         val columns = arrayOf(MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE,
             MediaStore.MediaColumns.IS_PENDING, MediaStore.MediaColumns.OWNER_PACKAGE_NAME)
         for (collection in listOf(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),

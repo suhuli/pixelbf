@@ -50,6 +50,7 @@ internal object MediaPublisher {
     }
     private fun ownedPending(context: Context, uri: Uri): Boolean {
         if (uri.scheme != "content" || uri.authority != "media") return false
+        if (GalleryCompat.legacy) return GalleryCompat.isOwnedPending(context, uri)
         return context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.IS_PENDING, MediaStore.MediaColumns.OWNER_PACKAGE_NAME), null, null, null)?.use {
             it.moveToFirst() && it.getInt(0) == 1 && it.getString(1) == context.packageName
         } ?: false
@@ -75,6 +76,7 @@ internal object MediaPublisher {
         return copy
     }
     private fun checkReady(context: Context, uri: Uri) {
+        if (GalleryCompat.legacy) { check(GalleryCompat.isReady(context, uri)) { "gallery_copy_missing" }; return }
         val columns = mutableListOf(MediaStore.MediaColumns.IS_PENDING, MediaStore.MediaColumns.OWNER_PACKAGE_NAME, MediaStore.MediaColumns.RELATIVE_PATH)
         if (Build.VERSION.SDK_INT >= 30) columns += MediaStore.MediaColumns.IS_TRASHED
         checkNotNull(context.contentResolver.query(uri, columns.toTypedArray(), null, null, null)).use { cursor ->
@@ -84,13 +86,12 @@ internal object MediaPublisher {
     suspend fun publishFile(context: Context, source: File, item: JSONObject, mime: String, metadata: JSONObject?, existingOnly: Boolean = false, originalHash: String? = null, resumeLocator: String? = null): GalleryCopy {
         val resolver = context.contentResolver
         val legacyName = GalleryNaming.legacyName(item, mime)
-        val collection = if (mime.startsWith("video/")) MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-            else MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val collection = GalleryCompat.collection(mime.startsWith("video/"))
         // Collection queries omit pending rows on Android 10 unless requested.
         // Include them to resume our own interrupted writes; ownership checks
         // below still prevent changing another application's media.
         @Suppress("DEPRECATION")
-        val lookupCollection = MediaStore.setIncludePending(collection)
+        val lookupCollection = if (GalleryCompat.legacy) collection else MediaStore.setIncludePending(collection)
         val relative = "DCIM/BackupDuck/"
         val captured = MediaDates.captured(metadata)
         val columns = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.IS_PENDING, MediaStore.MediaColumns.OWNER_PACKAGE_NAME)
@@ -102,7 +103,9 @@ internal object MediaPublisher {
             // different asset gets a longer suffix; it is never overwritten.
             for (candidate in (listOf(legacyName) + GalleryNaming.candidates(item, mime)).distinct()) {
                 var found: Uri? = null; var foundReady = false; var owner: String? = null
-                checkNotNull(resolver.query(lookupCollection, columns, selection, arrayOf(candidate, relative), null)).use { cursor ->
+                if (GalleryCompat.legacy) GalleryCompat.find(context, collection, candidate)?.let {
+                    found = it.uri; foundReady = it.ready; owner = context.packageName
+                } else checkNotNull(resolver.query(lookupCollection, columns, selection, arrayOf(candidate, relative), null)).use { cursor ->
                     check(cursor.count <= 1) { "gallery_copy_ambiguous" }
                     if (cursor.moveToFirst()) {
                         found = ContentUris.withAppendedId(collection, cursor.getLong(0))
@@ -118,7 +121,8 @@ internal object MediaPublisher {
                     continue
                 }
                 if (candidate == legacyName || resumeLocator != null || existingOnly) continue
-                destination = checkNotNull(resolver.insert(collection, ContentValues().apply {
+                destination = if (GalleryCompat.legacy) GalleryCompat.insertPending(context, collection, candidate, mime, MediaDates.values(captured))
+                else checkNotNull(resolver.insert(collection, ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, candidate); put(MediaStore.MediaColumns.MIME_TYPE, mime)
                     put(MediaStore.MediaColumns.RELATIVE_PATH, relative); put(MediaStore.MediaColumns.IS_PENDING, 1)
                     putAll(MediaDates.values(captured))
@@ -140,6 +144,7 @@ internal object MediaPublisher {
         val expected = originalHash ?: source.inputStream().use { hash(it, size).first }
         if (ready) return verify(context, GalleryCopy(requireNotNull(destination).toString(), expected, size, chosenName))
         val uri = destination ?: error("gallery_copy_ambiguous")
+        GalleryCompat.requireStorageAccess(context)
         val copy = GalleryCopy(uri.toString(), expected, size, chosenName)
         NativeBridge.request(JSONObject().put("op", "prepare_gallery").put("id", item.getString("id")).put("copy", copy.json()))
         val copied = source.inputStream().use { input ->
@@ -147,7 +152,8 @@ internal object MediaPublisher {
         }
         check(copied.first == expected && copied.second == size) { "gallery_copy_changed" }
         MediaDates.stampPending(context, uri, captured)
-        check(resolver.update(uri, MediaDates.values(captured).apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null) == 1) { "publication_failed" }
+        if (GalleryCompat.legacy) GalleryCompat.release(context, uri, MediaDates.values(captured))
+        else check(resolver.update(uri, MediaDates.values(captured).apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null) == 1) { "publication_failed" }
         return verify(context, copy)
     }
 }

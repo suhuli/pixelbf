@@ -76,7 +76,7 @@ internal fun Context.lookText(value: CharSequence, appearance: Int, secondary: B
 /** A section header: Label large in the accent, aligned with the row content of the group below (V2). */
 internal fun Context.lookSection(parent: LinearLayout, title: String, separated: Boolean = true): TextView = lookText(title, M.style.TextAppearance_Material3_LabelLarge,
     color = getColor(R.color.duck_role_accent)).apply {
-    isAccessibilityHeading = true
+    headingCompat = true
     setPadding(token(LookSectionMetrics.inset), 0, token(LookSectionMetrics.inset), token(LookSectionMetrics.headingGap))
 }.also { parent.addView(it, LinearLayout.LayoutParams(-1, -2).apply {
     if (separated) topMargin = token(LookSectionMetrics.gap)
@@ -145,7 +145,7 @@ internal class StateCard(private val context: Context) {
     val view: MaterialCardView
     private val glyph = ImageView(context).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
     private val title = context.lookText("", M.style.TextAppearance_Material3_TitleMedium).apply {
-        isAccessibilityHeading = true; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        headingCompat = true; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
     private val note = context.lookText("", M.style.TextAppearance_Material3_BodyMedium, secondary = true)
     private val reading = context.lookText("", M.style.TextAppearance_Material3_BodyMedium, secondary = true)
@@ -241,7 +241,7 @@ internal fun Context.lookEmpty(parent: ViewGroup, @DrawableRes duck: Int, title:
     token(R.dimen.duck_space_large).let { box.setPadding(box.paddingLeft, it, box.paddingRight, it) }
     box.addView(ImageView(this).apply { setImageResource(duck); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO },
         LinearLayout.LayoutParams(dp(112), dp(112)))
-    box.addView(lookText(title, M.style.TextAppearance_Material3_TitleMedium).apply { gravity = Gravity.CENTER; isAccessibilityHeading = true },
+    box.addView(lookText(title, M.style.TextAppearance_Material3_TitleMedium).apply { gravity = Gravity.CENTER; headingCompat = true },
         LinearLayout.LayoutParams(-1, -2).apply { topMargin = token(R.dimen.duck_space_small) })
     note?.let { box.addView(lookText(it, M.style.TextAppearance_Material3_BodyMedium, secondary = true).apply { gravity = Gravity.CENTER },
         LinearLayout.LayoutParams(-1, -2).apply { topMargin = token(R.dimen.duck_space_xx_small) }) }
@@ -522,7 +522,7 @@ internal fun Context.lookConsentSheet(title: String, lines: List<String>, note: 
     val sheet = LookSheet(this)
     val inset = token(R.dimen.duck_space_medium)
     sheet.body.setPadding(inset, 0, inset, inset)
-    sheet.body.addView(lookText(title, M.style.TextAppearance_Material3_HeadlineSmall).apply { isAccessibilityHeading = true })
+    sheet.body.addView(lookText(title, M.style.TextAppearance_Material3_HeadlineSmall).apply { headingCompat = true })
     lines.forEach { line ->
         sheet.body.addView(lookText(line, M.style.TextAppearance_Material3_BodyLarge).apply {
             breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED

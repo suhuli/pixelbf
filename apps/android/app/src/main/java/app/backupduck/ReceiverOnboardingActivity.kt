@@ -47,6 +47,7 @@ class ReceiverOnboardingActivity : BackupDuckActivity() {
     private lateinit var secondary: MaterialButton
     private var step = Step.WELCOME
     private var askedNotify = false
+    private var askedStorage = false
     private var askedBattery = false
     private var watcher: Job? = null
     private var senderName: String? = null
@@ -200,9 +201,13 @@ class ReceiverOnboardingActivity : BackupDuckActivity() {
                 lookRow(group, R.drawable.ic_wifi, getString(R.string.onb_running_wifi), getString(R.string.onb_running_power))
                 // One system confirmation at a time; the step re-renders when each
                 // returns, and moves on once each missing item has been asked once.
-                val pending = (!notifying && !askedNotify) || (!unrestricted && !askedBattery)
+                val pending = (!GalleryCompat.hasStorageAccess(this) && !askedStorage) || (!notifying && !askedNotify) || (!unrestricted && !askedBattery)
                 action(if (pending) R.string.onb_allow else R.string.onb_next) {
                     when {
+                        !GalleryCompat.hasStorageAccess(this) && !askedStorage -> {
+                            askedStorage = true
+                            requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_EXTERNAL_STORAGE), 2)
+                        }
                         !notifying && !askedNotify -> {
                             askedNotify = true
                             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -294,7 +299,7 @@ class ReceiverOnboardingActivity : BackupDuckActivity() {
     /** Guided-flow title: balanced wrapping preserves explicit paragraph breaks in the copy. */
     private fun title(text: String, centered: Boolean = true) {
         content.addView(lookText(text, M.style.TextAppearance_Material3_HeadlineSmall).apply {
-            isAccessibilityHeading = true
+            headingCompat = true
             typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
             if (centered) gravity = Gravity.CENTER_HORIZONTAL
         },

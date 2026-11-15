@@ -23,7 +23,7 @@ struct DetailThumbnailQuality: Codable, Equatable, Sendable {
   let edge: CGFloat
   init(_ image: UIImage) {
     let space = image.cgImage?.colorSpace
-    hdr = image.isHighDynamicRange || space?.isHDR() == true
+    hdr = image.isHighDynamicRangeCompat || space?.isHDR() == true
       || (space.map { CGColorSpaceUsesExtendedRange($0) } ?? false)
     wideColor = space?.isWideGamutRGB ?? false
     componentBits = image.cgImage?.bitsPerComponent ?? 0
@@ -69,7 +69,7 @@ enum DetailThumbnailCodec {
       let space = cg.colorSpace, space.model == .rgb,
       [8, 16, 32].contains(cg.bitsPerComponent), cg.width > 0, cg.height > 0,
       cg.bytesPerRow <= maximumBytes / cg.height,
-      !(image.isHighDynamicRange && !space.isHDR() && !CGColorSpaceUsesExtendedRange(space)),
+      !(image.isHighDynamicRangeCompat && !space.isHDR() && !CGColorSpaceUsesExtendedRange(space)),
       let raw = cg.dataProvider?.data else { return nil }
     let count = cg.bytesPerRow * cg.height
     guard CFDataGetLength(raw) >= count else { return nil }
@@ -87,7 +87,7 @@ enum DetailThumbnailCodec {
       rowBytes: cg.bytesPerRow, componentBits: cg.bitsPerComponent, pixelBits: cg.bitsPerPixel,
       bitmapInfo: cg.bitmapInfo.rawValue, intent: cg.renderingIntent.rawValue,
       colorName: space.name as String?, colorProfile: space.copyICCData() as Data?,
-      orientation: image.imageOrientation.rawValue, scale: image.scale, headroom: cg.contentHeadroom,
+      orientation: image.imageOrientation.rawValue, scale: image.scale, headroom: cg.contentHeadroomCompat,
       quality: DetailThumbnailQuality(image), checksum: Data(SHA256.hash(data: bytes)), pixels: compressed)
     let encoder = PropertyListEncoder(); encoder.outputFormat = .binary
     guard let data = try? encoder.encode(record), data.count <= maximumBytes,
@@ -136,12 +136,12 @@ enum DetailThumbnailCodec {
         bitmapInfo: CGBitmapInfo(rawValue: record.bitmapInfo), provider: provider,
         decode: nil, shouldInterpolate: true, intent: intent) else { return nil }
     if record.headroom > 0 {
-      guard let tagged = CGImageCreateCopyWithContentHeadroom(record.headroom, cg) else { return nil }
+      guard let tagged = cg.copyCompat(headroom: record.headroom) else { return nil }
       cg = tagged
     }
     let image = UIImage(cgImage: cg, scale: record.scale, orientation: orientation)
     guard DetailThumbnailQuality(image) == record.quality,
-      cg.contentHeadroom == record.headroom else { return nil }
+      cg.contentHeadroomCompat == record.headroom else { return nil }
     return image
   }
 }
@@ -216,7 +216,7 @@ enum MacDetailBitmap {
     let record = Record(key: key, width: image.width, height: image.height, rowBytes: image.bytesPerRow,
       componentBits: image.bitsPerComponent, pixelBits: image.bitsPerPixel, bitmapInfo: image.bitmapInfo.rawValue,
       intent: image.renderingIntent.rawValue, colorName: space.name as String?,
-      colorProfile: space.copyICCData() as Data?, headroom: image.contentHeadroom,
+      colorProfile: space.copyICCData() as Data?, headroom: image.contentHeadroomCompat,
       checksum: Data(SHA256.hash(data: bytes)), pixels: compressed)
     let encoder = PropertyListEncoder(); encoder.outputFormat = .binary
     guard let data = try? encoder.encode(record), data.count <= limit,
@@ -252,7 +252,7 @@ enum MacDetailBitmap {
         bitsPerPixel: record.pixelBits, bytesPerRow: record.rowBytes, space: space,
         bitmapInfo: CGBitmapInfo(rawValue: record.bitmapInfo), provider: provider,
         decode: nil, shouldInterpolate: true, intent: intent) else { return nil }
-    if record.headroom > 0, image.contentHeadroom != record.headroom {
+    if record.headroom > 0, image.contentHeadroomCompat != record.headroom {
       guard let tagged = CGImageCreateCopyWithContentHeadroom(record.headroom, image) else { return nil }
       image = tagged
     }
@@ -564,8 +564,8 @@ enum MacDetailBitmap {
     context.interpolationQuality = .high
     context.draw(source, in: CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height)))
     guard var result = context.makeImage() else { return nil }
-    if source.contentHeadroom > 0 {
-      guard let tagged = CGImageCreateCopyWithContentHeadroom(source.contentHeadroom, result) else { return nil }
+    if source.contentHeadroomCompat > 0 {
+      guard let tagged = CGImageCreateCopyWithContentHeadroom(source.contentHeadroomCompat, result) else { return nil }
       result = tagged
     }
     return result

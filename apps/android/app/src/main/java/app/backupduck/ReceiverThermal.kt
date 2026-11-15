@@ -70,5 +70,6 @@ internal fun readThermal(context: Context): ThermalReading {
         else -> null
     }
     val power = context.getSystemService(PowerManager::class.java)
-    return ThermalReading(value, power.currentThermalStatus, percent, charging)
+    // Android 8.1/9 have no system thermal status; battery temperature still guards.
+    return ThermalReading(value, if (android.os.Build.VERSION.SDK_INT >= 29) power.currentThermalStatus else 0, percent, charging)
 }
