@@ -1,5 +1,9 @@
 # BackupDuck · 备份鸭
 
+> **pixelbf 个人改造版**：把上游 BackupDuck 的系统下限降到 **iOS 16.4+**（iPhone 14 Pro / iOS 16.6）和
+> **Android 8.1+**（Pixel 1），由 GitHub Actions 构建 APK 与未签名 IPA。说明见 [docs/pixelbf.md](docs/pixelbf.md)。
+> 上游项目：[qhhonx/backupduck](https://github.com/qhhonx/backupduck)，许可证 PolyForm Noncommercial 1.0.0（仅限非商业使用）。
+
 <img src="assets/AppIcon.png" width="112" alt="BackupDuck icon">
 
 Back up original photos, videos and supported Live Photos directly from iPhone or

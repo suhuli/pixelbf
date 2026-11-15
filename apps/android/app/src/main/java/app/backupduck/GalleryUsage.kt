@@ -26,8 +26,8 @@ internal object GalleryInventory {
             for (collection in listOf(GalleryCompat.collection(false), GalleryCompat.collection(true))) {
                 currentCoroutineContext().ensureActive()
                 val cursor = checkNotNull(context.contentResolver.query(collection,
-                    arrayOf(MediaStore.MediaColumns.SIZE, GalleryCompat.DATA), "${GalleryCompat.DATA} LIKE ?",
-                    arrayOf(GalleryCompat.dir.path.replace("%", "\\%").replace("_", "\\_") + "/%"), null))
+                    arrayOf(MediaStore.MediaColumns.SIZE, GalleryCompat.DATA), "${GalleryCompat.DATA} LIKE ? OR ${GalleryCompat.DATA} LIKE ?",
+                    arrayOf(GalleryCompat.dir.path + "/%", GalleryCompat.pendingDir.path + "/%"), null))
                 cursor.use {
                     while (it.moveToNext()) {
                         currentCoroutineContext().ensureActive()

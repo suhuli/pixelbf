@@ -95,7 +95,25 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$app/Info.plist"
           ls "$app" "$app/PlugIns" | head -40
           mkdir -p out/Payload && cp -R "$app" out/Payload/
-          (cd out && zip -qry pixelbf-ios-unsigned.ipa Payload && rm -rf Payload)
+          (cd out && zip -qry pixelbf-ios-unsigned.ipa Payload)
+          # TrollStore variant: ad-hoc signature carrying the entitlements the
+          # keychain (pairing record) needs. TrollStore keeps them when installing.
+          team=PIXELBF001
+          cat > app.entitlements <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>application-identifier</key><string>$team.app.backupduck</string>
+          <key>com.apple.developer.team-identifier</key><string>$team</string>
+          <key>keychain-access-groups</key><array><string>$team.app.backupduck</string></array>
+          </dict></plist>
+          PLIST
+          sed 's/app\.backupduck</app.backupduck.LiveActivity</; /keychain-access-groups/d' app.entitlements > appex.entitlements
+          plutil -lint app.entitlements appex.entitlements
+          codesign --force --sign - --entitlements appex.entitlements out/Payload/BackupDuck.app/PlugIns/BackupDuckLiveActivity.appex
+          codesign --force --sign - --entitlements app.entitlements out/Payload/BackupDuck.app
+          codesign -d --entitlements - out/Payload/BackupDuck.app 2>&1 | head -20
+          (cd out && zip -qry pixelbf-ios-trollstore.tipa Payload && rm -rf Payload)
           ls -la out
       - uses: actions/upload-artifact@v4
         if: always()
@@ -106,4 +124,9 @@ jobs:
         with:
           name: pixelbf-ios-unsigned-ipa
           path: out/pixelbf-ios-unsigned.ipa
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pixelbf-ios-trollstore-tipa
+          path: out/pixelbf-ios-trollstore.tipa
           if-no-files-found: error

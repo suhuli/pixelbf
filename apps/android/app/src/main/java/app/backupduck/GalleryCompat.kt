@@ -22,8 +22,9 @@ import java.util.concurrent.TimeUnit
  * scoped storage. MediaStore there has no IS_PENDING, RELATIVE_PATH or
  * OWNER_PACKAGE_NAME columns, so the Android 10+ protocol is emulated:
  *
- *  - a copy being written lives in DCIM/BackupDuck/.pending/ (a hidden folder
- *    Google Photos does not back up), and its MediaStore row points there;
+ *  - a copy being written lives in DCIM/BackupDuckPending/ (a separate folder
+ *    that must NOT be enabled for backup in Google Photos), and its MediaStore
+ *    row points there;
  *  - releasing "pending" renames the file into DCIM/BackupDuck/ and repoints
  *    the same row, so the content URI recorded by the core stays valid;
  *  - everything inside DCIM/BackupDuck is treated as owned by this app.
@@ -37,7 +38,9 @@ internal object GalleryCompat {
 
     @Suppress("DEPRECATION")
     val dir: File get() = File(Environment.getExternalStorageDirectory(), "DCIM/BackupDuck")
-    val pendingDir: File get() = File(dir, ".pending")
+    /** A plain sibling folder: hidden folders are indexed differently by the Android 8 media provider. */
+    @Suppress("DEPRECATION")
+    val pendingDir: File get() = File(Environment.getExternalStorageDirectory(), "DCIM/BackupDuckPending")
 
     fun hasStorageAccess(context: Context): Boolean = !legacy ||
         context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED

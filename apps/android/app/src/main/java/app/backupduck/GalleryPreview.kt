@@ -91,7 +91,14 @@ internal object GalleryPreview {
                 catch (_: Exception) { signal.throwIfCanceled(); unreadable(copy.uri) }
             }
             return withPermit(originalPermits, signal) {
-                val result = if(copy.mime.startsWith("image/") && android.os.Build.VERSION.SDK_INT < 28) {
+                val result = if(copy.mime.startsWith("image/")) {
+                  if (android.os.Build.VERSION.SDK_INT >= 28) {
+                    ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver,copy.uri)) {decoder,info,_->
+                        val fraction=min(1.0,max(target.width.toDouble()/info.size.width,target.height.toDouble()/info.size.height))
+                        decoder.setTargetSize((info.size.width*fraction).toInt().coerceAtLeast(1),(info.size.height*fraction).toInt().coerceAtLeast(1))
+                        decoder.allocator=ImageDecoder.ALLOCATOR_SOFTWARE
+                    }
+                  } else {
                     // Android 8.1: BitmapFactory with power-of-two sampling and manual EXIF orientation.
                     val resolver=context.contentResolver
                     val bounds=android.graphics.BitmapFactory.Options().apply{inJustDecodeBounds=true}
@@ -104,12 +111,7 @@ internal object GalleryPreview {
                     val matrix=android.graphics.Matrix()
                     if(exif!=null){ if(exif.isFlipped)matrix.postScale(-1f,1f); if(exif.rotationDegrees!=0)matrix.postRotate(exif.rotationDegrees.toFloat()) }
                     if(matrix.isIdentity)raw else Bitmap.createBitmap(raw,0,0,raw.width,raw.height,matrix,true).also{if(it!==raw)raw.recycle()}
-                } else if(copy.mime.startsWith("image/")) {
-                    ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver,copy.uri)) {decoder,info,_->
-                        val fraction=min(1.0,max(target.width.toDouble()/info.size.width,target.height.toDouble()/info.size.height))
-                        decoder.setTargetSize((info.size.width*fraction).toInt().coerceAtLeast(1),(info.size.height*fraction).toInt().coerceAtLeast(1))
-                        decoder.allocator=ImageDecoder.ALLOCATOR_SOFTWARE
-                    }
+                                  }
                 } else {
                     MediaMetadataRetriever().useCompat {r ->
                         signal.throwIfCanceled();r.setDataSource(context,copy.uri)
