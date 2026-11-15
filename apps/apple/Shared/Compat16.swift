@@ -134,6 +134,12 @@ extension ContentUnavailableCompat where A == EmptyView {
   }
 }
 
+extension ContentUnavailableCompat where D == EmptyView {
+  init(@ViewBuilder label: () -> L, @ViewBuilder actions: () -> A) {
+    self.init(label: label, description: { EmptyView() }, actions: actions)
+  }
+}
+
 extension ContentUnavailableCompat where D == EmptyView, A == EmptyView {
   init(@ViewBuilder label: () -> L) {
     self.init(label: label, description: { EmptyView() }, actions: { EmptyView() })

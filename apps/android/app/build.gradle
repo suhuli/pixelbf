@@ -43,7 +43,7 @@ android {
             storeFile rootProject.file('pixelbf.p12')
             storeType 'pkcs12'
             storePassword 'pixelbf'
-            keyAlias '1'
+            keyAlias 'pixelbf'
             keyPassword 'pixelbf'
         }
         release {
