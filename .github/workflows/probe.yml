@@ -17,15 +17,15 @@ jobs:
         run: |
           set +e
           SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
-          xcrun --sdk iphoneos swiftc -swift-version 5 -typecheck -sdk "$SDK" -target arm64-apple-ios16.0 -parse-as-library \
+          xcrun --sdk iphoneos swiftc -swift-version 5 -typecheck -continue-building-after-errors -sdk "$SDK" -target arm64-apple-ios16.0 -parse-as-library \
             -import-objc-header crates/native/include/backupduck.h \
             apps/ios/BackupDuck/*.swift apps/ios/ActivityShared/*.swift apps/apple/Shared/*.swift > ios-app.log 2>&1
           echo "exit=$?" >> ios-app.log
-          xcrun --sdk iphoneos swiftc -swift-version 5 -typecheck -sdk "$SDK" -target arm64-apple-ios16.1 -parse-as-library -application-extension \
+          xcrun --sdk iphoneos swiftc -swift-version 5 -typecheck -continue-building-after-errors -sdk "$SDK" -target arm64-apple-ios16.1 -parse-as-library -application-extension -D BACKUPDUCK_WIDGET \
             apps/ios/ActivityShared/*.swift apps/ios/LiveActivity/*.swift apps/apple/Shared/DuckTokens.swift > ios-ext.log 2>&1
           echo "exit=$?" >> ios-ext.log
           grep -c ' error: ' ios-app.log ios-ext.log
-          grep ' error: ' ios-app.log | sed -E 's/^[^ ]+ error: //' | sort | uniq -c | sort -rn | head -80
+          grep ' error: ' ios-app.log | sed -E 's/^[^ ]+ error: //' | sort | uniq -c | sort -rn | head -120
       - uses: actions/upload-artifact@v4
         with:
           name: ios-logs
@@ -43,6 +43,7 @@ jobs:
         with:
           packages: platform-tools
       - run: sdkmanager 'platforms;android-36'
+      - run: cargo fetch --locked
       - name: Lint with minSdk 27
         working-directory: apps/android
         run: |
