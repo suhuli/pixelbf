@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.MediaStore
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -29,10 +30,18 @@ internal object MediaPublisher {
             try { return verify(context, copy) }
             catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
             catch (error: Exception) {
+                val uri = Uri.parse(copy.locator)
                 // An incomplete write can resume. A complete but changed/missing
                 // copy must never be overwritten merely to reclaim originals.
-                if (evidence.getBoolean("confirmed") || !ownedPending(context, Uri.parse(copy.locator))) throw error
-                resumeLocator = copy.locator
+                if (evidence.getBoolean("confirmed") || existingOnly) throw error
+                if (ownedPending(context, uri)) {
+                    resumeLocator = copy.locator
+                } else if (mediaEntryExists(context, uri)) {
+                    throw error
+                }
+                // Unconfirmed pending entry is completely gone from MediaStore
+                // (e.g. OS-expired IS_PENDING or pruned legacy pending file);
+                // allow a clean fresh publish that updates gallery_expected.
             }
         }
         val asset = item.getJSONObject("asset")
@@ -54,6 +63,31 @@ internal object MediaPublisher {
         return context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.IS_PENDING, MediaStore.MediaColumns.OWNER_PACKAGE_NAME), null, null, null)?.use {
             it.moveToFirst() && it.getInt(0) == 1 && it.getString(1) == context.packageName
         } ?: false
+    }
+    private fun mediaEntryExists(context: Context, uri: Uri): Boolean {
+        if (uri.scheme != "content" || uri.authority != "media") return true
+        return try {
+            val cursor = when {
+                Build.VERSION.SDK_INT >= 30 -> context.contentResolver.query(
+                    uri,
+                    arrayOf(MediaStore.MediaColumns._ID),
+                    Bundle().apply {
+                        putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
+                        putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE)
+                    },
+                    null
+                )
+                Build.VERSION.SDK_INT >= 29 -> {
+                    @Suppress("DEPRECATION")
+                    context.contentResolver.query(MediaStore.setIncludePending(uri), arrayOf(MediaStore.MediaColumns._ID), null, null, null)
+                }
+                else -> context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns._ID), null, null, null)
+            }
+            cursor?.use { it.moveToFirst() } == true
+        } catch (_: SecurityException) {
+            // Treat inaccessible MediaStore entries as existing so we never overwrite another app's row.
+            true
+        }
     }
     private suspend fun hash(input: InputStream, limit: Long, write: ((ByteArray, Int) -> Unit)? = null): Pair<String, Long> {
         val digest = MessageDigest.getInstance("SHA-256"); val buffer = ByteArray(65_536); var bytes = 0L
