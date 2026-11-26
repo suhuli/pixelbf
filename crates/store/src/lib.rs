@@ -294,7 +294,11 @@ impl Receiver {
         self.reclaim_unreferenced()
     }
     pub fn reclaim_unreferenced(&mut self) -> Result<u64> {
-        let mut query=self.conn.prepare("SELECT hash,size FROM blobs WHERE NOT EXISTS (SELECT 1 FROM assets,json_each(assets.manifest,'$.resources') AS r WHERE originals_released=0 AND json_extract(r.value,'$.sha256')=blobs.hash)").map_err(db)?;
+        // Non-correlated NOT IN lets SQLite materialize referenced hashes once
+        // (O(assets + blobs)) instead of re-parsing every manifest JSON per blob.
+        let mut query = self.conn.prepare(
+            "SELECT hash,size FROM blobs WHERE hash NOT IN (SELECT json_extract(r.value,'$.sha256') FROM assets,json_each(assets.manifest,'$.resources') AS r WHERE originals_released=0 AND json_extract(r.value,'$.sha256') IS NOT NULL)",
+        ).map_err(db)?;
         let blobs = query
             .query_map([], |r| {
                 Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as u64))
