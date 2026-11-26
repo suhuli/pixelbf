@@ -3,6 +3,7 @@ package app.backupduck
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import android.system.Os
 import org.json.JSONObject
@@ -32,8 +33,18 @@ internal object MediaDates {
             "image/heic", "image/heif" -> "heic"
             else -> return source
         }
-        val original = ExifInterface(source)
-        if (original.dateTimeOriginal != null) return source
+        // androidx.exifinterface gates HEIF EXIF reading on API 28+. On Android 8.1
+        // (API 27), use Rust little_exif for both the presence check and the post-write
+        // reread verification inside write_photo_date.
+        val heicLegacy = extension == "heic" && Build.VERSION.SDK_INT < 28
+        if (heicLegacy) {
+            val present = (NativeBridge.request(JSONObject().put("op", "has_photo_date")
+                .put("source", source.path).put("extension", extension)) as JSONObject).getBoolean("present")
+            if (present) return source
+        } else {
+            val original = ExifInterface(source)
+            if (original.dateTimeOriginal != null) return source
+        }
         val output = File(context.cacheDir, "dated-${UUID.randomUUID()}.$extension")
         val date = DateTimeFormatter.ofPattern("uuuu:MM:dd HH:mm:ss", Locale.ROOT)
             .withZone(ZoneOffset.UTC).format(Instant.ofEpochMilli(captured))
@@ -53,9 +64,11 @@ internal object MediaDates {
                     saveAttributes()
                 }
             }
-            val exif = ExifInterface(output)
-            check(exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) == date &&
-                exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL) == "+00:00" && exif.dateTimeOriginal == captured) { "publication_date_failed" }
+            if (!heicLegacy) {
+                val exif = ExifInterface(output)
+                check(exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) == date &&
+                    exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL) == "+00:00" && exif.dateTimeOriginal == captured) { "publication_date_failed" }
+            }
             return output
         } catch (error: Exception) { output.delete(); throw error }
     }

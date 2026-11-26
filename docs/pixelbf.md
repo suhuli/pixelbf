@@ -27,8 +27,7 @@ Actions → **Build (Pixel 1 APK + iOS 16 IPA)** → 最新一次成功的运行
 **Pixel 1**
 1. 安装 APK，首次打开按引导走；出现“存储空间”权限时必须允许（Android 8.1 没有分区存储，写相册要这个权限）。
 2. 电池优化选“不优化”，保持接收服务常驻。
-3. 打开 Google 相册 → 媒体库 → 设备上的文件夹 → **BackupDuck** → 打开备份。
-   **不要**给 `BackupDuckPending` 文件夹打开备份（那是正在写入的临时文件）。
+3. 打开 Google 相册确认已开启自动备份（Google 相册会自动备份 `DCIM/` 下的 `DCIM/BackupDuck/`；写入中的临时目录位于 `DCIM/` 之外的 `BackupDuckPending/`，不会被自动抢先备份）。
 
 **iPhone 14 Pro (iOS 16.6)**
 - 推荐 TrollStore：iOS 16.6 的 A16 机型可用 TrollInstallerX 安装 TrollStore，然后直接打开 `.tipa`。
@@ -40,8 +39,9 @@ Actions → **Build (Pixel 1 APK + iOS 16 IPA)** → 最新一次成功的运行
 
 **Android 接收端（minSdk 29 → 27）**
 - 新增 `GalleryCompat.kt`：Android 8.1/9 的 MediaStore 没有 `IS_PENDING` / `RELATIVE_PATH` / `OWNER_PACKAGE_NAME`，
-  改为“先写到 `DCIM/BackupDuckPending/`，校验通过后原子改名进 `DCIM/BackupDuck/` 并更新同一条索引记录”。Android 10+ 仍走上游原逻辑。
+  改为“先写到 `DCIM/` 之外的 `BackupDuckPending/`（避免 Google 相册把 `DCIM/` 子目录中的半成品提前上传），校验通过后确保 `DCIM/BackupDuck/` 存在、原子改名进 `DCIM/BackupDuck/`、更新同一条索引记录并补扫元数据”（兼容迁移旧版遗留在 `DCIM/BackupDuckPending/` 的文件）。Android 10+ 仍走上游原逻辑。
 - 增加 `WRITE/READ_EXTERNAL_STORAGE`（仅 API ≤ 28）及运行时申请。
+- HEIC 拍摄日期读写：Android 8.1 上 `androidx.exifinterface` 不支持读 HEIF EXIF（限制 API 28+），改用 Rust 侧 `little_exif` 检查原有 `DateTimeOriginal` 并在写入后复查标签。
 - `ImageDecoder`、`loadThumbnail`、`longVersionCode`、`signingInfo`、系统温控状态、无障碍标题等 API 28/29 调用加了回退。
 - 文件时间：Android 8.1 的共享存储通常不允许应用改文件修改时间，失败时用 `su -c touch` 兜底（会弹一次 Magisk 授权）。
   带 EXIF 的照片不受影响；这只影响没有 EXIF 日期的图片/视频的排序时间。

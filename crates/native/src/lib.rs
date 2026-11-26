@@ -855,6 +855,10 @@ enum Command {
         listen: SocketAddr,
         capacity: u64,
     },
+    HasPhotoDate {
+        source: PathBuf,
+        extension: String,
+    },
     WritePhotoDate {
         source: PathBuf,
         output: PathBuf,
@@ -1073,6 +1077,9 @@ fn dispatch(command: Command) -> Result<Value> {
         } => Ok(serde_json::to_value(
             BurstMetadata::from_identifier(&identifier, primary)?.fields(),
         )?),
+        Command::HasPhotoDate { source, extension } => Ok(json!({
+            "present": backupduck_pixel::has_photo_date(&source, &extension)?
+        })),
         Command::WritePhotoDate {
             source,
             output,

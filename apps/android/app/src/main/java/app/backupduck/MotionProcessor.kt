@@ -45,7 +45,7 @@ internal object MotionProcessor {
                 }
             }
             if (stillMime in listOf("image/heic", "image/heif") && directVideoMime != null &&
-                (resumeLocator == null || pendingMime == "image/heic")) {
+                (resumeLocator == null || pendingMime in listOf("image/heic", "image/heif"))) {
                 var dated: File? = null
                 try {
                     dated = MediaDates.prepare(context, still, "image/heic", asset.optJSONObject("metadata"))
@@ -55,7 +55,7 @@ internal object MotionProcessor {
                         .put("metadata", asset.optJSONObject("metadata") ?: JSONObject()))
                     return MediaPublisher.publishFile(context, heicMotion, item, "image/heic", asset.optJSONObject("metadata"), existingOnly, resumeLocator = resumeLocator)
                 } catch (error: IllegalStateException) {
-                    if (pendingMime == "image/heic" || !isUnsupportedContainer(error)) throw error
+                    if (pendingMime in listOf("image/heic", "image/heif") || !isUnsupportedContainer(error)) throw error
                 } finally { if (dated != still) dated?.delete() }
             }
             if (stillMime == "image/jpeg" && directVideoMime != null &&
