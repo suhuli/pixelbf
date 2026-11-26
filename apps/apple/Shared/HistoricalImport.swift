@@ -131,6 +131,13 @@ struct EarlierPhotosCompletion {
     try Self.save(Progress(run: run, offset: next), to: progressURL)
     offset = next
   }
+  /// Remove frozen snapshot files when the user cancels an earlier-photo scan.
+  static func removeSnapshot(root: URL, receiver: String, snapshotID: String?) {
+    let paths = paths(root: root, receiver: receiver, snapshotID: snapshotID)
+    for url in [paths.0, paths.1, paths.2] {
+      try? FileManager.default.removeItem(at: url)
+    }
+  }
 }
 
 extension BackupModel {
@@ -152,10 +159,11 @@ extension BackupModel {
     changingHistory = true
     historyControlRevision += 1
     defer { changingHistory = false }
-    if action != "pause", !(await authorizePhotos()) {
+    if action != "pause" && action != "cancel", !(await authorizePhotos()) {
       historyError = NSLocalizedString("photos_permission_needed", comment: "")
       return
     }
+    let previousSnapshot = historicalImport?.snapshot_id
     do {
       var command: [String: Any] = ["op": "history_control", "receiver_id": target.receiverID, "action": action]
       if action == "start" || action == "restart" {
@@ -166,10 +174,15 @@ extension BackupModel {
       let data = try await Bridge.call(command)
       guard pairing?.receiverID == target.receiverID else { return }
       historicalImport = try JSONDecoder().decode(HistoricalImportStatus.self, from: data)
-      if action == "start" || action == "restart" { historicalCursor = nil }
+      if action == "start" || action == "restart" || action == "cancel" { historicalCursor = nil }
+      if action == "cancel" {
+        HistoricalScanCursor.removeSnapshot(root: root, receiver: target.receiverID, snapshotID: previousSnapshot)
+      }
       historyError = nil
       scheduleBackgroundWork()
-      Task { await scanHistoricalImport() }
+      if action != "cancel" && action != "pause" {
+        Task { await scanHistoricalImport() }
+      }
     } catch { historyError = NSLocalizedString("history_operation_failed", comment: "") }
   }
   func scanHistoricalImport() async {

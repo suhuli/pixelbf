@@ -580,6 +580,8 @@
 "settings_open_failed" = "BackupDuck couldn’t open its data";
 "settings_auto_switch" = "Back Up New Photos";
 "settings_auto_footer" = "New photos are sent to %@ automatically. Choose to back up earlier photos in Backup.";
+"settings_earlier_card_switch" = "Show Earlier Photos in Backup";
+"settings_earlier_card_footer" = "Turn off to hide the Earlier Photos card in Backup and cancel any paused historical scan. Backed-up photos and new photo backups are not affected.";
 "settings_auto_footer_mac" = "Automatically back up new photos from Photo Library and added folders to %@.";
 "settings_auto_footer_unpaired" = "Connect a Pixel to turn on Auto Backup.";
 "settings_includes" = "Includes";
@@ -1058,6 +1060,7 @@
 "diagnostics_event_history_scan_started" = "Started looking through earlier photos";
 "diagnostics_event_history_scan_paused" = "Paused looking through earlier photos";
 "diagnostics_event_history_scan_resumed" = "Resumed looking through earlier photos";
+"diagnostics_event_history_scan_cancelled" = "Cancelled looking through earlier photos";
 "diagnostics_event_history_scan_finished" = "Finished looking through earlier photos";
 "diagnostics_event_receiver_address_updated" = "Receiving device address updated";
 "diagnostics_event_bundle_submitted" = "Photo transfer submitted";

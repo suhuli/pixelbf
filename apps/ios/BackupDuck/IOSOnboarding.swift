@@ -74,7 +74,7 @@ import UserNotifications
     if earlier {
       await model.refreshHistoricalImport(clearError: true)
       if let error = model.historyError { scopeError = error; return false }
-      if model.historicalImport == nil { await model.controlHistoricalImport("start") }
+      if model.historicalImport?.hasStarted != true { await model.controlHistoricalImport("start") }
       if let error = model.historyError { scopeError = error; return false }
     }
     guard model.pairing?.receiverID == receiver else { return false }

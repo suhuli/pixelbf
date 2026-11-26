@@ -580,6 +580,8 @@
 "settings_open_failed" = "备份鸭打不开它的数据";
 "settings_auto_switch" = "自动备份新照片";
 "settings_auto_footer" = "新拍或新存的照片会自动送到 %@。以前的照片可在“备份”中选择备份。";
+"settings_earlier_card_switch" = "在备份页显示“以前的照片”";
+"settings_earlier_card_footer" = "关闭后会隐藏“备份”页的“以前的照片”卡片，并取消已暂停的历史扫描，避免误触；不会影响已备份的照片和新照片自动备份。";
 "settings_auto_footer_mac" = "将照片图库和已添加文件夹中的新照片自动备份到 %@。";
 "settings_auto_footer_unpaired" = "先连接 Pixel，才能开启自动备份。";
 "settings_includes" = "包含";
@@ -1058,6 +1060,7 @@
 "diagnostics_event_history_scan_started" = "已开始查看以前的照片";
 "diagnostics_event_history_scan_paused" = "已暂停查看以前的照片";
 "diagnostics_event_history_scan_resumed" = "已继续查看以前的照片";
+"diagnostics_event_history_scan_cancelled" = "已取消查看以前的照片";
 "diagnostics_event_history_scan_finished" = "已看完以前的照片";
 "diagnostics_event_receiver_address_updated" = "接收设备地址已更新";
 "diagnostics_event_bundle_submitted" = "照片传输已提交";

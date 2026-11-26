@@ -154,6 +154,7 @@ private struct IOSSettingsContent: View {
 private struct IOSAutoBackupSettings: View {
   @ObservedObject var model: BackupModel
   @ObservedObject private var scope = BackupScopeStore.shared
+  @AppStorage("showEarlierPhotosCard") private var showEarlierPhotosCard = true
   var body: some View {
     Form {
       Section {
@@ -166,6 +167,25 @@ private struct IOSAutoBackupSettings: View {
           Text(model.pairing == nil ? NSLocalizedString("settings_auto_footer_unpaired", comment: "")
             : String(format: NSLocalizedString("settings_auto_footer", comment: ""), DuckSettingsValues(model: model).receiverName))
         }
+      }
+      Section {
+        Toggle("settings_earlier_card_switch", isOn: Binding(
+          get: { showEarlierPhotosCard },
+          set: { value in
+            showEarlierPhotosCard = value
+            if !value, model.ready, model.pairing != nil {
+              Task {
+                if model.historicalImport == nil { await model.refreshHistoricalImport() }
+                if let state = model.historicalImport?.state, state == "scanning" || state == "paused" {
+                  await model.controlHistoricalImport("cancel")
+                }
+              }
+            }
+          }
+        ))
+        .accessibilityIdentifier("settings.earlier_card")
+      } footer: {
+        Text("settings_earlier_card_footer")
       }
       Section {
         DuckSettingsLink(title: Text("scope_media_types")) { BackupScopeEditor(destination: .types) } label: {
@@ -183,6 +203,7 @@ private struct IOSAutoBackupSettings: View {
     }
     .navigationTitle("settings_auto_backup")
     .navigationBarTitleDisplayMode(.inline)
+    .task(id: model.ready) { if model.ready && model.historicalImport == nil { await model.refreshHistoricalImport() } }
   }
 }
 

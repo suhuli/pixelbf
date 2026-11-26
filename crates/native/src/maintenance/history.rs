@@ -8,6 +8,7 @@ pub enum HistoryAction {
     Restart,
     Pause,
     Resume,
+    Cancel,
 }
 #[derive(Serialize, Deserialize, Debug)]
 pub struct HistoryStatus {
@@ -57,8 +58,10 @@ impl Maintenance {
             HistoryAction::Restart => "history_scan_started",
             HistoryAction::Pause => "history_scan_paused",
             HistoryAction::Resume => "history_scan_resumed",
+            HistoryAction::Cancel => "history_scan_cancelled",
         };
         let restarting = matches!(action, HistoryAction::Restart);
+        let cancelling = matches!(action, HistoryAction::Cancel);
         let tx = self.conn.unchecked_transaction().map_err(database)?;
         match action {
             HistoryAction::Start | HistoryAction::Restart => {
@@ -70,8 +73,8 @@ impl Maintenance {
                     )
                     .optional()
                     .map_err(database)?;
-                // Repeated clicks are idempotent; starting again is explicit after enumeration.
-                if restarting || old.as_ref().is_none_or(|(_, s)| s == "scanned") {
+                // Repeated clicks are idempotent; starting again is explicit after enumeration or cancellation.
+                if restarting || old.as_ref().is_none_or(|(_, s)| s == "scanned" || s == "idle") {
                     let run = old.map_or(1, |(r, _)| r.saturating_add(1));
                     tx.execute("INSERT INTO history_runs(receiver,run,state,snapshot_id) VALUES(?1,?2,'scanning',?3) ON CONFLICT(receiver) DO UPDATE SET run=excluded.run,state=excluded.state,snapshot_id=excluded.snapshot_id",params![receiver,run,snapshot]).map_err(database)?;
                     tx.execute("DELETE FROM history_members WHERE receiver=?1", [receiver])
@@ -92,10 +95,30 @@ impl Maintenance {
                 )
                 .map_err(database)?;
             }
+            HistoryAction::Cancel => {
+                tx.execute(
+                    "UPDATE history_runs SET state='idle', snapshot_id=NULL WHERE receiver=?1",
+                    [receiver],
+                )
+                .map_err(database)?;
+                tx.execute("DELETE FROM history_members WHERE receiver=?1", [receiver])
+                    .map_err(database)?;
+            }
         }
         tx.commit().map_err(database)?;
         let _ = self.log(event, None, None);
-        self.history_status(receiver)?.ok_or(Error::NotFound)
+        match self.history_status(receiver)? {
+            Some(status) => Ok(status),
+            None if cancelling => Ok(HistoryStatus {
+                run: 0,
+                state: "idle".into(),
+                checked: 0,
+                pending: 0,
+                snapshot_id: None,
+                preparations: Vec::new(),
+            }),
+            None => Err(Error::NotFound),
+        }
     }
     #[cfg(test)]
     pub fn history_batch(
@@ -413,6 +436,68 @@ mod snapshot_tests {
             m.lookup_preparations(&[unaccepted]).unwrap()[0]["registered"],
             false
         );
+        drop(m);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn history_cancel_clears_paused_run_without_affecting_pending_sources() {
+        let root = std::env::temp_dir().join(format!(
+            "backupduck-history-cancel-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        let m = Maintenance::open(&root).unwrap();
+        let idle = m.history_control("target", HistoryAction::Cancel).unwrap();
+        assert_eq!(idle.state, "idle");
+        assert!(m.history_status("target").unwrap().is_none());
+
+        m.schedule_sources("target", &["new-photo".into()]).unwrap();
+        let started = m
+            .history_control_with_snapshot("target", HistoryAction::Start, Some("snap-1"))
+            .unwrap();
+        m.history_batch_with_preparations(
+            "target",
+            started.run,
+            &[("old-photo".into(), "1".into())],
+            &BTreeMap::new(),
+            false,
+            Some("snap-1"),
+            &[],
+        )
+        .unwrap();
+        m.history_control("target", HistoryAction::Pause).unwrap();
+        let cancelled = m.history_control("target", HistoryAction::Cancel).unwrap();
+        assert_eq!(cancelled.state, "idle");
+        assert_eq!(cancelled.checked, 0);
+        assert_eq!(cancelled.pending, 0);
+        assert!(cancelled.snapshot_id.is_none());
+        assert!(m
+            .history_batch_with_preparations(
+                "target",
+                started.run,
+                &[("old-photo-2".into(), "1".into())],
+                &BTreeMap::new(),
+                false,
+                Some("snap-1"),
+                &[],
+            )
+            .is_err());
+        let after_resume = m.history_control("target", HistoryAction::Resume).unwrap();
+        assert_eq!(after_resume.state, "idle");
+        assert!(m
+            .pending("target")
+            .unwrap()["sources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s == "new-photo"));
+        let restarted = m
+            .history_control_with_snapshot("target", HistoryAction::Start, Some("snap-2"))
+            .unwrap();
+        assert_eq!(restarted.run, started.run + 1);
+        assert_eq!(restarted.state, "scanning");
+        assert_eq!(restarted.snapshot_id.as_deref(), Some("snap-2"));
         drop(m);
         fs::remove_dir_all(root).unwrap();
     }

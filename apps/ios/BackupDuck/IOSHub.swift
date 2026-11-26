@@ -9,6 +9,7 @@ import UIKit
 struct IOSHub: View {
   @ObservedObject var model: BackupModel
   @AppStorage("keepScreenAwakeDuringBackup") private var keepScreenAwake = false
+  @AppStorage("showEarlierPhotosCard") private var showEarlierPhotosCard = true
   @Environment(\.openURL) private var openURL
   @State private var pairing = false
   @State private var offlineHelp = false
@@ -39,7 +40,7 @@ struct IOSHub: View {
         VStack(alignment: .leading, spacing: DuckSpacing.large) {
           if model.pairing != nil { devicePill }
           stateCard
-          if connected, model.earlierPhotosStarted || model.showsEarlierPhotosNotStarted {
+          if connected, showEarlierPhotosCard, model.earlierPhotosStarted || model.showsEarlierPhotosNotStarted {
             earlierSummary(model.earlierPhotosCardStatus)
           }
           if connected, !recentSources.isEmpty {
