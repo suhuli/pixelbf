@@ -96,7 +96,7 @@ pub fn write_photo_date(source: &Path, output: &Path, date: &str, subsecond: u16
             reread
                 .get_tag(&ExifTag::SubSecTimeOriginal(String::new()))
                 .next(),
-            Some(ExifTag::SubSecTimeOriginal(value)) if value == subsec
+            Some(ExifTag::SubSecTimeOriginal(value)) if value == subsec.as_str()
         );
         if !has_date || !has_offset || !has_subsec {
             return Err(Error::Integrity);
